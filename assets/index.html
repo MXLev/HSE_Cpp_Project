@@ -29,7 +29,7 @@
   <div id="root" v-cloak>
   <div id="app" :class="sizeClasses" :style="sizeStyle" :data-lesson="s.lesson || null">
     <template v-if="s.packet">
-      <header class="topbar">
+      <header class="topbar" :inert="s.welcome || null">
         <button class="brand" @click="s.navigate('dispatch')" aria-label="Orbit · На карту">
           <img src="img/orbit.svg" width="43" height="43" alt="">Orbit
         </button>
@@ -61,13 +61,13 @@
           </button>
         </div>
       </header>
-      <main class="workspace" :key="s.reset">
+      <main class="workspace" :key="s.reset" :inert="s.welcome || null">
         <desk-view v-if="s.view==='dispatch'"></desk-view>
         <fleet-view v-else-if="s.view==='fleet'"></fleet-view>
         <stats-view v-else></stats-view>
       </main>
       <transition name="slide">
-        <aside v-if="s.drawer" class="drawer panel" :class="['show-'+s.drawer,{'with-case':s.drawer==='radio'&&(s.attention||s.resolution)}]" :key="s.drawer" :aria-label="drawerTitle">
+        <aside v-if="s.drawer" class="drawer panel" :class="['show-'+s.drawer,{'with-case':s.drawer==='radio'&&(s.attention||s.resolution)}]" :key="s.drawer" :aria-label="drawerTitle" :inert="s.welcome || null">
           <div class="panel-top">
             <h2>{{drawerTitle}}</h2>
             <button v-if="s.handheld && s.drawer==='radio' && !s.game.done && !s.lesson" class="link radio-clock" @click="s.togglePlay()">
@@ -86,6 +86,7 @@
           <help-view v-else-if="s.drawer==='help'"></help-view>
         </aside>
       </transition>
+      <lesson-welcome v-if="s.welcome && !s.fatal" ref="welcome"></lesson-welcome>
       <lesson-coach v-if="s.lesson && !s.drawer" :key="s.lesson"></lesson-coach>
       <transition name="fade">
         <div class="veil" v-if="s.confirm" @click.self="s.confirm=null">

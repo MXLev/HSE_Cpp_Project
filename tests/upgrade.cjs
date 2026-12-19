@@ -42,7 +42,10 @@ async function test(){
 
     await page.goto(url);
     await wait('.city-map.loaded');
+    if(await page.locator('.lesson-welcome').count())await tap('[data-welcome-skip]');
     await page.evaluate(async()=>{
+      // The old release set this flag even if the player just closed the invitation.
+      localStorage.setItem('orbit:HSE_Cpp_Project:lesson:1','seen');
       await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
     });
     await poweredBy(from);
@@ -64,12 +67,36 @@ async function test(){
     assert.equal(await snap(),saved);
     await wait('.settings-scroll');
 
-    // Reopen immediately with an outstanding question, go through practice,
-    // verify the preserved trip offline, then keep playing.
+    // Neither a restored trip nor the old flag should hide the new prompt.
+    // Dismiss it once, leave a lesson early, and reopen the same saved question.
+    await page.close();
+    page=await context.newPage();
+    const prompt='.lesson-welcome [data-lesson-start]';
+    await page.goto(url);
+    await wait(prompt);
+    assert.match(await page.locator('[data-welcome-skip]').innerText(),/Продолжить игру/);
+    assert.equal(await snap(),saved);
+    await tap('[data-welcome-skip]');
+    await wait('.choices-radio');
+    assert.equal(await snap(),saved);
+    await page.reload();
+    await wait(prompt);
+    await tap(prompt);
+    await wait('[data-lesson="order"] .lesson-coach.ready');
+    await tap('[data-lesson-exit]');
+    await wait('#app:not([data-lesson]) .choices-radio');
+    assert.equal(await snap(),saved);
+    await page.reload();
+    await wait(prompt);
+    assert.equal(await snap(),saved);
+
+    // A direct link still skips the prompt. After finishing, a normal offline
+    // restart must return straight to the saved trip, ready to answer.
     await page.close();
     page=await context.newPage();
     await page.goto(url+'#tutorial');
     await wait('[data-lesson="order"] .lesson-coach.ready');
+    assert.equal(await page.locator('.lesson-welcome').count(),0);
     assert.equal(page.url(),url);
     assert.ok((await page.locator('script[src^="bridge.js"]').getAttribute('src')).endsWith(to));
     for(const selector of ['.order-card[data-order="1048"]','.choice-card[data-car="1"]',
@@ -81,11 +108,12 @@ async function test(){
     await context.setOffline(true);
     await page.reload();
     await wait('.choices-radio');
+    assert.equal(await page.locator('.lesson-welcome').count(),0);
     assert.equal(await snap(),saved);
     await tap('[data-answer="1"]');
     await wait('.answer-box');
     assert.deepEqual(errors,[]);
-    console.log('PASS',from,'->',to,'activation during play, lesson link, pending reply, manual and auto save, offline restart');
+    console.log('PASS',from,'->',to,'activation during play, legacy invitation, skip, retry, direct link, pending reply, both saves, offline restart');
   }finally{
     await browser?.close();
     server.close();

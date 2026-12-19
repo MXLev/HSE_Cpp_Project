@@ -122,7 +122,7 @@ function makeStore(definition){
 const s = makeStore({
   packet:null, catalog:null, fatal:'', busy:false, effectiveTheme:'dark',
   browser:!!window.orbitBrowser,
-  lesson:'', lessonSeen:false, lessonLoading:false,
+  lesson:'', welcome:false, lessonLoading:false,
   modifier:window.orbitBrowser && !/Mac|iPhone|iPad/.test(navigator.platform) ? 'Ctrl' : '⌘',
   appInactive:false, pageHidden:document.hidden, pausing:false,
   view:'dispatch', drawer:'', pop:'', confirm:null, toast:null,
@@ -204,6 +204,9 @@ const s = makeStore({
     this.toast={message,icon};
     toastTimer=setTimeout(()=>{this.toast=null},duration);
   },
+  showSaveWarning(){
+    if(this.packet.warning)this.notify(this.packet.warning,'circle-alert',7500);
+  },
   setAppearance(){
     const p=this.prefs;
     this.effectiveTheme=p.theme==='system' ? (systemTheme.matches?'dark':'light') : p.theme;
@@ -253,7 +256,7 @@ const s = makeStore({
     this.packet=Vue.markRaw(packet);
     if(newSession||op==='settings') this.setAppearance();
     if(newSession){
-      if(op==='init')this.lessonSeen=lesson.seen();
+      if(op==='init')this.welcome=!lesson.linked() && !lesson.decided();
       this.reset++;
       this.view='dispatch'; this.drawer=''; this.confirm=null; this.pop='';
       this.fleetTab='cars'; this.fleetFilter=-1; this.reportShift=0;
@@ -292,7 +295,8 @@ const s = makeStore({
     } else if(news.some(e=>e.type===1)) sound.play('order',this.prefs);
     else if(packet.ok && ['assign','reply','purchase','upgrade','service','save'].includes(op))
       sound.play('accept',this.prefs);
-    if(packet.warning && packet.warning!==prev?.warning) this.notify(packet.warning,'circle-alert',7500);
+    // Let players read a save warning after the dialog or practice closes.
+    if(!this.welcome && !lesson.linked() && packet.warning!==prev?.warning)this.showSaveWarning();
     clearTimeout(tickTimer);
     if(packet.playing){
       tickTimer=setTimeout(()=>this.send('tick'),Math.max(20,packet.nextTickMs+4));

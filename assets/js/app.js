@@ -25,7 +25,7 @@ const App = {
       this.tip.text='';
     },
     hover(event){
-      if(s.lesson || s.handheld)return;
+      if(s.lesson || s.welcome || s.handheld)return;
       const target=event.target.closest('[data-tip]');
       if(target && target.contains(event.relatedTarget))return;
       this.clearTip();
@@ -48,7 +48,7 @@ const App = {
       this.clearTip();
       if(!s.packet)return;
       if(s.prefs.sound) sound.unlock();
-      if(s.lesson || s.lessonLoading)return;
+      if(s.welcome || s.lesson || s.lessonLoading)return;
       if(!e.target.closest('[data-menu]')) s.pop='';
       if(s.drawer && !s.confirm && !e.target.closest('.drawer,.topbar,.toast,.veil,.radio-strip,.time-controls,.map-controls'))
         s.drawer='';
@@ -56,6 +56,7 @@ const App = {
     keyboard(e){
       if(!s.packet||s.fatal||e.altKey||e.isComposing)return;
       if(s.prefs.sound) sound.unlock();
+      if(s.welcome){this.$refs.welcome?.keyboard(e);return}
       if(s.lesson || s.lessonLoading){lesson.keyboard(e);return}
       const mod=e.ctrlKey||e.metaKey;
       const code=e.code;
@@ -120,14 +121,14 @@ const App = {
     window.addEventListener('orbit-inactive',()=>{s.appInactive=true;s.checkFocus()});
     window.addEventListener('orbit-active',()=>{s.appInactive=false});
     window.addEventListener('orbit-menu',e=>{
-      if(!s.packet||s.fatal||s.confirm||s.lesson||s.lessonLoading)return;
+      if(!s.packet||s.fatal||s.confirm||s.lesson||s.welcome||s.lessonLoading)return;
       if(e.detail==='save')s.save();
       else if(e.detail==='settings'||e.detail==='help'){s.pop='';s.drawer=e.detail}
     });
     systemTheme.addEventListener('change',()=>{if(s.packet && s.prefs.theme==='system')s.setAppearance()});
     reduceMotion.addEventListener('change',()=>{s.reduceMotion=reduceMotion.matches;if(s.packet)s.setAppearance()});
     const followLessonLink=()=>{
-      if(!s.browser || location.hash!=='#tutorial' || !s.packet || s.fatal || s.busy || s.confirm)return;
+      if(!lesson.linked() || !s.packet || s.fatal || s.busy || s.confirm)return;
       // Consume the link once. A reload should return to the saved shift.
       try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
       lesson.begin();

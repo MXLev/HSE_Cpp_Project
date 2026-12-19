@@ -98,7 +98,12 @@ async function test(browser,url,width,height,ride,rotate) {
     const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(response.status(),200);
     await wait('.city-map.loaded');
-    await wait('.lesson-invite');
+    await wait('.lesson-welcome[role=dialog]');
+    const welcome=page.locator('.lesson-welcome');
+    assert.ok(await welcome.evaluate(el=>el.clientHeight>=el.scrollHeight-1&&el.clientWidth>=el.scrollWidth-1),'startup clipped');
+    assert.ok(await page.locator('.topbar').evaluate(el=>el.inert),'no background controls');
+    assert.equal(await page.locator('[data-welcome-remember]').isChecked(),false);
+    assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-lesson-start')),true);
     const version=await page.locator('script[src^="bridge.js"]').getAttribute('src');
     assert.match(version,/bridge\.js\?v=[0-9a-f]{16}$/);
     if(process.env.ORBIT_VERSION)assert.equal(version,'bridge.js?v='+process.env.ORBIT_VERSION);
@@ -113,9 +118,8 @@ async function test(browser,url,width,height,ride,rotate) {
     }
     const balance=page.locator('.hud.money');
     const cash=await balance.textContent();
-    await capture('ready');
-    if(mobile)await swipeList();
-    await tap('.lesson-invite [data-lesson-start]');
+    await capture('welcome');
+    await tap('.lesson-welcome [data-lesson-start]');
     const widthHeight=()=>page.viewportSize();
     const step = async (id,control) => {
       await wait('[data-lesson="'+id+'"] .lesson-coach.ready');
@@ -169,7 +173,13 @@ async function test(browser,url,width,height,ride,rotate) {
     assert.equal(await page.locator('.order-card').count(),4);
     await page.reload();
     await wait('.city-map.loaded');
-    assert.equal(await page.locator('.lesson-invite').count(),0);
+    assert.equal(await welcome.count(),0);
+    await capture('ready');
+    if(mobile)await swipeList();
+    await tap('.queue-head [data-lesson-start]');
+    await wait('.coach-card');
+    await tap('[data-lesson-exit]');
+    await wait('#app:not([data-lesson]) .city-map.loaded');
     await tap('.gear');
     await tap('.settings-scroll [data-lesson-start]');
     await wait('.coach-card');

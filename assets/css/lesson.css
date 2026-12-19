@@ -1,33 +1,57 @@
-/* Training is optional. Its invitation takes the place of the radio status
-   before the first ride, leaving the dispatcher available immediately. */
-.lesson-invite {
-  position:absolute;bottom:var(--top-gap);left:var(--center);transform:translateX(-50%);z-index:3;
-  display:flex;align-items:flex-start;box-shadow:var(--float-shadow);border-radius:20px;
-  width:clamp(268px,calc(var(--channel) - 154px),398px);background:var(--sheet)
-}
-.lesson-start {flex:1;min-width:0;text-align:left;gap:12px;padding:14px 0 14px 14px;border-radius:20px}
-.lesson-start .orbit-face {width:44px}
-.lesson-start b,.lesson-entry b {font-size:15px;letter-spacing:-.02em}
-.lesson-start .grow>span,.lesson-entry small {display:block;color:var(--sub);font-size:13px;margin-top:3px}
-.lesson-start strong {display:flex;align-items:center;color:var(--accent);gap:6px;margin-top:7px;font-size:14px}
-.lesson-start strong .glyph {transition:transform .18s}
-.lesson-start:hover strong .glyph {transform:translateX(3px)}
-.lesson-hide {width:40px;height:40px;margin:4px 4px 0 0;color:var(--sub)}
+.lesson-quick {margin-left:auto;min-height:34px;padding:0 10px 0 6px;gap:6px;border-radius:11px;
+  color:var(--accent);background:var(--soft-sel);font-size:13px;font-weight:600;white-space:nowrap}
+.lesson-quick:hover {background:var(--soft);color:var(--accent)}
+.handheld .lesson-quick {min-height:38px}
+.slim:not(.handheld) .lesson-quick {padding:0 9px}
+.slim:not(.handheld) .lesson-quick img {display:none}
+.lesson-entry b {font-size:15px;letter-spacing:-.02em}
+.lesson-entry small {display:block;color:var(--sub);font-size:13px;margin-top:3px}
 .lesson-entry {background:var(--soft-sel);padding:11px 12px;text-align:left;border-radius:16px;
   border:1px solid var(--soft-border);width:100%;margin-bottom:20px;gap:11px}
 .lesson-entry:hover {background:var(--soft)}
 .lesson-entry .glyph {color:var(--accent)}
-.slim .lesson-invite {width:clamp(226px,calc(var(--channel) - 123px),380px)}
-.slim .lesson-start .grow>span,.low .lesson-start .grow>span {display:none}
-.slim .lesson-start {gap:7px;padding:10px 0 10px 10px}
-.slim .lesson-start .orbit-face {width:36px}
-.slim .lesson-start b,.slim .lesson-start strong {font-size:13px}
-.slim .lesson-start strong {margin-top:3px;gap:4px}
-.handheld .queue .lesson-invite {position:static;width:auto;transform:none;margin-left:auto;
-  border:none;box-shadow:none;background:var(--soft-sel);border-radius:11px}
-.handheld .lesson-invite .lesson-start {padding:0 10px 0 6px;min-height:37px;gap:6px;border-radius:11px}
-.handheld .lesson-start .orbit-face,.handheld .lesson-start img {width:27px;height:27px}
-.handheld .lesson-start strong {font-size:13px;margin:0;gap:5px}
+
+/* Startup stays separate from the queue, including on an existing save. */
+.welcome-veil {background:rgba(3,8,15,.54);padding:12px;grid-template-rows:minmax(0,1fr)}
+.lesson-welcome {width:min(420px,100%);max-height:100%;border-radius:28px;position:relative;
+  text-align:center;background:var(--sheet);box-shadow:0 20px 70px #0005}
+.welcome-art {height:137px;position:relative;display:grid;place-items:center;isolation:isolate}
+.welcome-art:before,.welcome-art:after {content:"";position:absolute;inset:0;z-index:-1}
+.welcome-art:before {background:url(../img/map-night-small.webp) center 48% / 830px auto;opacity:.63}
+[data-theme=light] .welcome-art:before {background-image:url(../img/map-day-small.webp);opacity:.77}
+.welcome-art:after {background:linear-gradient(to bottom,transparent 35%,var(--sheet)),
+  radial-gradient(ellipse at 50% 54%,#27efcf42,transparent 63%)}
+.welcome-route {width:min(76%,303px);display:flex;align-items:center;margin-top:8px}
+.welcome-route .portrait,.welcome-flag {border-radius:50%;box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--solid),var(--shadow)}
+.welcome-route img {filter:drop-shadow(0 6px 12px #05131e38)}
+.welcome-flag {width:39px;height:39px;display:grid;place-items:center;color:var(--deep);background:var(--solid)}
+.welcome-link {flex:1;margin:0 9px;border-top:3px dotted var(--accent)}
+.welcome-body {padding:0 26px 15px}
+.welcome-caption {font-weight:620;font-size:14px;color:var(--accent)}
+.welcome-body h2 {margin-top:5px;font-size:29px;font-weight:780}
+.welcome-body p {font-size:15px;line-height:1.48;margin:11px auto 21px;color:var(--body);max-width:322px}
+.welcome-actions {display:flex;flex-direction:column;gap:9px}
+.welcome-actions .btn {padding:0 13px;font-size:15px;min-height:48px;border-radius:15px}
+.welcome-actions .muted {background:var(--highlight)}
+.welcome-remember {display:inline-flex;align-items:center;gap:8px;cursor:pointer;min-height:42px;
+  font-size:13px;color:var(--sub);margin-top:7px;touch-action:manipulation}
+.welcome-remember input {accent-color:var(--solid);cursor:pointer;margin:0;width:17px;height:17px}
+.welcome-remember input:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.handheld .welcome-body {padding-inline:19px}
+.handheld .lesson-welcome {max-width:396px}
+.landscape .lesson-welcome {display:flex;width:min(624px,100%);max-width:none;text-align:left;border-radius:22px}
+.landscape .welcome-art {width:32%;height:auto;flex:none}
+.landscape .welcome-art:after {background:linear-gradient(to right,transparent 28%,var(--sheet)),
+  radial-gradient(ellipse at 50% 50%,#27efcf42,transparent 68%)}
+.landscape .welcome-route {height:80%;width:auto;flex-direction:column;justify-content:center;gap:10px;margin:0}
+.landscape .welcome-link {border-left:3px dotted var(--accent);border-top:0;margin:0}
+.landscape .welcome-body {flex:1;min-width:0;padding:19px 21px 10px 10px}
+.landscape .welcome-body h2 {font-size:25px}
+.landscape .welcome-body p {max-width:none;margin:8px 0 14px;font-size:14px;line-height:1.4}
+.landscape .welcome-actions {flex-direction:row}
+.landscape .welcome-actions .btn {flex:1;min-height:44px;font-size:14px;gap:5px;padding:0 8px}
+.landscape .welcome-actions .btn.primary {flex:1.17}
+.landscape .welcome-remember {margin-top:5px}
 #app:not(.handheld)[data-lesson] .drawer {box-shadow:0 0 0 180vmax rgba(2,7,15,.53),var(--shadow)}
 #app[data-lesson] .topbar,#app[data-lesson] .workspace {pointer-events:none}
 #app[data-lesson=order] .workspace [data-order="1048"],

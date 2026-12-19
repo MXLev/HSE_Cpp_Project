@@ -16,7 +16,7 @@ async function until(f,label){
   }
   throw new Error(label);
 }
-async function mount(width,height,db,base){
+async function mount(width,height,db,base,prepare=()=>{}){
   const logs = new VirtualConsole();
   logs.on('jsdomError',e=>errors.push(String(e)));
   logs.on('error',(...e)=>errors.push(e.join(' ')));
@@ -58,6 +58,7 @@ async function mount(width,height,db,base){
     postMessage(data){this.host.onmessage({data:structuredClone(data)})}
     terminate(){}
   };
+  prepare(w);
   for(const script of all('script[src]')){
     const filename=new URL(script.src).pathname.slice(new URL(base).pathname.length);
     Object.defineProperty(d,'currentScript',{value:script,configurable:true});
@@ -67,8 +68,60 @@ async function mount(width,height,db,base){
   await until(()=>$('button.order-card'),'dispatcher must render');
   assert.equal(!!cacheScope,base.includes('github.io'));
   if(cacheScope)assert.deepEqual(cacheScope,['./sw.js','./']);
-  assert.ok(store.packet.persistent);
+  assert.equal(!!store.packet.persistent,!!db);
   return {w,d,$,all,click,store,advance:async delta=>{now+=delta;assert.ok(await store.send('tick'));await w.Vue.nextTick();},unmount(){w.close()}};
+}
+const decisionKey='orbit:HSE_Cpp_Project:lesson:2';
+async function startup(){
+  const args=[1200,820,new IDBFactory(),'https://example.test/'];
+  const tab=await mount(...args);
+  const {w,d,$,click,store}=tab;
+  const key=(code,shiftKey=false)=>d.dispatchEvent(new w.KeyboardEvent('keydown',{code,shiftKey,bubbles:true,cancelable:true}));
+  const start=$('.lesson-welcome [data-lesson-start]');
+  assert.ok(start);
+  assert.equal(d.activeElement,start);
+  click('.gear');key('Space');key('Digit4');
+  assert.equal(store.drawer,'');
+  assert.equal(store.playing,false);
+  key('Tab',true);assert.equal(d.activeElement,$('[data-welcome-remember]'));
+  key('Tab');assert.equal(d.activeElement,start);
+  key('Tab');assert.equal(d.activeElement,$('[data-welcome-skip]'));
+  key('Escape');await until(()=>!$('.lesson-welcome'),'escaped startup dialog');
+  assert.equal(w.localStorage.getItem(decisionKey),null);
+  tab.unmount();
+
+  const declined=await mount(...args);
+  declined.click('[data-welcome-remember]');
+  declined.click('[data-welcome-skip]');
+  await until(()=>!declined.$('.lesson-welcome'),'opt out of startup dialog');
+  const decision=declined.w.localStorage.getItem(decisionKey);
+  assert.equal(decision,'decided');
+  declined.unmount();
+  for(const prepare of [w=>w.localStorage.setItem(decisionKey,decision),w=>{w.orbitTutorialDecided=true}]){
+    const returning=await mount(...args,prepare);
+    assert.equal(returning.$('.lesson-welcome'),null);
+    returning.click('.queue-head [data-lesson-start]');
+    await until(()=>returning.store.lesson==='order','quick start after opt-out');
+    returning.unmount();
+  }
+  // A restricted browser can deny both kinds of storage. The dialog must
+  // not hide a save warning or prevent the player from trying a lesson.
+  const temporary=await mount(390,844,null,args[3],w=>{
+    Object.defineProperty(w,'localStorage',{get(){throw new Error('Storage disabled')}});
+  });
+  assert.equal(temporary.store.toast,null);
+  temporary.click('[data-welcome-remember]');
+  temporary.click('[data-welcome-skip]');
+  await until(()=>temporary.$('.toast'),'temporary session warning after skip');
+  assert.match(temporary.$('.toast').textContent,/Хранилище браузера/);
+  temporary.click('.queue-head [data-lesson-start]');
+  await until(()=>temporary.store.lesson==='order','practice in a temporary session');
+  await until(()=>!temporary.$('.toast'),'startup warning hidden during practice');
+  temporary.click('[data-lesson-exit]');
+  await until(()=>!temporary.$('.lesson-coach') && temporary.$('.toast'),'temporary session warning after practice');
+  assert.match(temporary.$('.toast').textContent,/Хранилище браузера/);
+  temporary.unmount();
+  console.log('PASS welcome, keyboard focus, escape, opt-out in browser and native host, quick start, storage denied');
 }
 async function practice(){
   const db=new IDBFactory(),base='https://mxlev.github.io/HSE_Cpp_Project/';
@@ -78,8 +131,10 @@ async function practice(){
   const key=code=>d.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true,cancelable:true}));
   const at=name=>until(()=>store.lesson===name && !store.lessonLoading,'expected step '+name);
   const before=store.packet;
-  click('.lesson-invite [data-lesson-start]');
+  assert.ok($('.lesson-welcome[role=dialog]'));
+  click('.lesson-welcome [data-lesson-start]');
   await at('order');
+  assert.equal(w.localStorage.getItem(decisionKey),null);
   click('.order-card[data-order="1049"]');
   click('.gear');
   assert.equal(store.drawer,'');
@@ -96,10 +151,12 @@ async function practice(){
   key('Digit4');await at('reply');
   assert.equal(store.game.tick,12);
   click('[data-answer="0"]');await at('done');
+  assert.equal(w.localStorage.getItem(decisionKey),'decided');
   assert.equal(store.game.cash,before.game.cash-80);
   click('[data-lesson-finish]');await at('');
   assert.equal(store.packet,before);
-  assert.equal($('.lesson-invite'),null);
+  assert.equal($('.lesson-welcome'),null);
+  assert.ok($('.queue-head [data-lesson-start]'));
   assert.equal(store.inspect,false);
 
   // Training launched after dispatch must pause the real car, even if the
@@ -140,6 +197,8 @@ async function test(mobile){
   let tab=await mount(...args);
   const {w,d,$,all,click,store,advance}=tab;
   assert.equal(store.handheld,mobile);
+  click('[data-welcome-skip]');
+  await until(()=>!$('.lesson-welcome'),'enter the shift');
   assert.equal(all('.order-card').length,4);
   assert.match($('.order-card').textContent,/Макс/);
   assert.equal($('.order-card .wait').textContent,'01:24');
@@ -196,6 +255,9 @@ async function test(mobile){
   click('[data-action="save"]');await until(()=>store.packet.manual,'manual save');
   tab.unmount();
   const next=await mount(...args);
+  assert.ok(next.$('.lesson-welcome'),'a returning player can train too');
+  next.click('[data-welcome-skip]');
+  await until(()=>!next.$('.lesson-welcome'),'enter the saved shift');
   assert.equal(next.store.game.cash,before);
   assert.equal(next.store.game.report.answered,2);
   assert.equal(next.store.game.report.rides,1);
@@ -213,6 +275,7 @@ async function test(mobile){
   console.log('PASS',mobile?'mobile':'desktop','Vue + worker + Wasm, timer, 2 responses, ride, fleet, analytics, preferences, save and restore, expiry');
 }
 (async()=>{
+  await startup();
   await practice();
   for(const mobile of [false,true]) await test(mobile);
   assert.deepEqual(errors,[]);
