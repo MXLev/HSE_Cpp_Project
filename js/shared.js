@@ -280,7 +280,11 @@ const s = makeStore({
       if(!newSession) sound.play('finish',this.prefs);
     } else if(news.some(e=>e.type===3) && this.attention){
       sound.play('alert',this.prefs);
-      if(packet.awaitingReply && !this.confirm) this.openRadio();
+      // A follow-up can arrive in one second at 4x. While the previous
+      // result is on screen, keep its button and offer the queued question
+      // there instead of replacing it under a finger with another choice.
+      const readingReply=this.drawer==='radio' && this.resolution;
+      if(packet.awaitingReply && !this.confirm && !readingReply)this.openRadio();
     } else if(news.some(e=>e.type===5)){
       sound.play('trip',this.prefs);
       const e=news.find(e=>e.type===5);
