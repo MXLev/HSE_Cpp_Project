@@ -47,7 +47,7 @@ files.set('manifest.webmanifest', JSON.stringify({
 
 let html = asset('index.html').toString('utf8')
   .replaceAll(" 'self' file:", " 'self'")
-  .replace("connect-src 'self';", "connect-src 'self'; worker-src 'self'; manifest-src 'self';")
+  .replace("connect-src 'self';", "connect-src 'self'; worker-src 'self';")
   .replace('  <title>',`  <meta name="description" content="Управляйте парком автономного такси в браузере. Назначайте машины, решайте споры и успейте выполнить план до 22:00.">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1319">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdfefe">
@@ -65,7 +65,10 @@ for (const [,resource] of html.matchAll(/(?:src|href)="([^"]+)"/g)){
   if (!files.has(resource.split('?')[0])) throw Error('Missing local asset: '+resource);
 }
 files.set('index.html',html);
-const cacheList=[...files.keys()].filter(file=>!file.endsWith('-LICENSE'));
+// Verify every precached response against this exact build, including the
+// generated HTML. A CDN can briefly serve a mixture of two deployments.
+const cacheList=[...files].filter(([file])=>!file.endsWith('-LICENSE'))
+  .map(([file,bytes])=>[file,'sha256-'+createHash('sha256').update(bytes).digest('base64')]);
 files.set('sw.js','const ORBIT_VERSION = '+JSON.stringify(version)+';\nconst ORBIT_FILES = '+
   JSON.stringify(cacheList)+';\n'+web('sw.js'));
 files.set('.nojekyll','');

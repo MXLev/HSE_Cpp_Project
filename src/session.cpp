@@ -196,10 +196,50 @@ struct Session::Impl {
         }
     }
 
-    bool hasQuestion() const {
-        const auto& orders = game.state().orders;
+    static bool hasQuestion(const Game& source) {
+        const auto& orders = source.state().orders;
         return std::any_of(orders.begin(), orders.end(),
                            [](const Order& order) { return order.decisionDue >= 0; });
+    }
+
+    // Rebuild each stage independently. Replaying a choice or backing up in
+    // the lesson must not advance the live clock, consume its RNG or save.
+    json practice(const json& cmd) const {
+        if (mode == Mode::Running)
+            return {{"ok", false}, {"error", "Поставьте смену на паузу перед тренировкой."}};
+        const auto stage = cmd.at("stage").get<std::string>();
+        const bool dialogue = stage == "question" || stage == "answer";
+        if (!dialogue && stage != "order" && stage != "assigned")
+            return {{"ok", false}, {"error", "Неизвестный шаг тренировки."}};
+        for (const auto& [key, value] : cmd.items()) {
+            if (key != "op" && key != "stage" && key != "_seq" && !(stage == "answer" && key == "choice"))
+                throw std::invalid_argument("Unexpected practice argument");
+        }
+        const int choice = stage == "answer" ? codec::integer(cmd.at("choice"), 0, 2) : -1;
+
+        constexpr int maxOrder = 1048, nova = 1;
+        Game lesson(city, 1048u);
+        if (stage != "order") {
+            const auto error = lesson.assign(maxOrder, nova);
+            if (!error.empty()) return {{"ok", false}, {"error", error}};
+        }
+        if (dialogue) {
+            // Only Max has a car. Stop at his actual first question, before
+            // the autonomous driver can decide on his behalf.
+            for (int i = 0; i < 80 && !hasQuestion(lesson) && !lesson.state().done; ++i)
+                lesson.step();
+            if (!hasQuestion(lesson))
+                return {{"ok", false}, {"error", "Не удалось открыть тренировочный диалог."}};
+            if (stage == "answer") {
+                const auto error = lesson.reply(maxOrder, choice);
+                if (!error.empty()) return {{"ok", false}, {"error", error}};
+            }
+        }
+        return {{"ok", true}, {"practice", stage}, {"warning", ""}, {"settings", meta.settings},
+                {"playing", false}, {"speed", dialogue ? 4 : 1}, {"manual", nullptr},
+                {"persistent", autosave.persistent() && !writeError},
+                {"awaitingReply", stage == "question"}, {"nextTickMs", 0},
+                {"game", lesson.state()}, {"detail", detail(lesson)}};
     }
 
     // Only the monotonic clock can advance a shift. Clamp a long sleep or a
@@ -218,7 +258,7 @@ struct Session::Impl {
             const int incidents = state.report.incidents;
             game.step();
             if (state.done) mode = Mode::Paused;
-            else if (meta.settings.pauseOnMessage && state.report.incidents > incidents && hasQuestion())
+            else if (meta.settings.pauseOnMessage && state.report.incidents > incidents && hasQuestion(game))
                 mode = Mode::Prompt;
             if (mode != Mode::Running) {
                 meta.phase = 0ns;
@@ -290,7 +330,7 @@ struct Session::Impl {
             } else if (game.state().done) mode = Mode::Paused;
             else if (mode == Mode::Ready && (op == "assign" || op == "service"))
                 mode = Mode::Running;
-            else if (mode == Mode::Prompt && !hasQuestion())
+            else if (mode == Mode::Prompt && !hasQuestion(game))
                 mode = Mode::Running;
         }
         dirty = true;
@@ -300,6 +340,7 @@ struct Session::Impl {
 
     json command(const json& cmd) {
         const auto op = cmd.at("op").get<std::string>();
+        if (op == "practice") return practice(cmd);
         advance();
         const auto error = apply(op, cmd);
         auto warning = autosave.warning(false);

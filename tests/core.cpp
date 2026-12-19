@@ -2,6 +2,7 @@
 #include "save_file.hpp"
 #include "session.hpp"
 
+#include <array>
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -141,6 +142,99 @@ void dialogueAndBookmark(const fs::path& assets) {
     CHECK(state["game"]["report"]["answered"] == 0);
     CHECK(state["game"]["report"]["incidents"] >= 1);
     CHECK(state["game"]["report"]["rides"] == 1);
+}
+
+void practice(const fs::path& assets, const fs::path& path) {
+    const SaveFile file(path), manual = file.sibling(".manual");
+    const auto files = [&] {
+        return std::array{file.read(false), file.read(true), manual.read(false), manual.read(true)};
+    };
+    Fixture fx(assets, path);
+    auto reject = [&](json args) {
+        args["_seq"] = 801;
+        const auto error = fx.call("practice", args, false);
+        CHECK(error.at("_seq") == 801 && !error.at("error").empty());
+    };
+    const auto fresh = fx.call("state");
+    reject(json::object());
+    reject({{"stage", 1}});
+    reject({{"stage", "unknown"}});
+    reject({{"stage", "order"}, {"car", 2}});
+    reject({{"stage", "question"}, {"choice", 0}});
+    reject({{"stage", "answer"}});
+    for (const auto& value : json::array({nullptr, true, -1, 3, 0.1, "1", 4294967297ULL}))
+        reject({{"stage", "answer"}, {"choice", value}});
+    CHECK(fx.call("practice", {{"stage", "question"}, {"_seq", 802}})["_seq"] == 802);
+    CHECK(fx.call("state") == fresh);
+    CHECK(!file.read(false) && !manual.read(false));
+
+    fx.call("settings", {{"values", {{"theme", "light"}, {"sound", false}}}});
+    fx.call("speed", {{"speed", 2}});
+    fx.call("save");
+    CHECK(fx.call("assign", {{"order", 1048}, {"car", 1}})["playing"] == true);
+    const auto runningFiles = files();
+    fx.now += 5s;
+    reject({{"stage", "order"}});
+    CHECK(files() == runningFiles);
+    // A denied lesson does not sample the clock. Only the next tick can
+    // consume one clamped interval (2 real seconds at double speed).
+    CHECK(fx.elapsed(5s)["game"]["tick"] == 4);
+    fx.elapsed(125ms);
+    const auto bookmark = fx.call("save");
+    fx.elapsed(500ms);
+    const auto live = fx.call("pause");
+    const auto before = files();
+    fx.now += 1h;
+
+    const auto lesson = [&](const char* stage, int choice = -1) {
+        json args{{"stage", stage}};
+        if (choice >= 0) args["choice"] = choice;
+        auto packet = fx.call("practice", args);
+        CHECK(packet["practice"] == stage && packet["warning"] == "");
+        CHECK(!packet.contains("catalog") && packet.at("manual").is_null());
+        CHECK(packet["settings"] == live["settings"] && packet["persistent"] == true);
+        CHECK(packet["playing"] == false && packet["nextTickMs"] == 0);
+        CHECK(packet["awaitingReply"] == (packet["practice"] == "question"));
+        CHECK(packet["speed"] == (packet["game"]["tick"] == 0 ? 1 : 4));
+        return packet;
+    };
+    const orbit::City city(assets);
+    orbit::Game expected(city, 1048u);
+    CHECK(lesson("order")["game"] == json(expected.state()));
+    CHECK(expected.assign(1048, 1).empty());
+    CHECK(lesson("assigned")["game"] == json(expected.state()));
+    const int incident = expected.state().orders.front().incidentAt;
+    CHECK(incident > 0 && incident < 80);
+    for (int i = 0; i < incident; ++i) expected.step();
+    const auto question = lesson("question");
+    CHECK(question["game"] == json(expected.state()));
+    const auto& choices = question["detail"]["orders"]["1048"]["story"]["choices"];
+    CHECK(choices.size() == 3);
+    for (int choice : {2, 0, 1}) {
+        auto answered = expected;
+        CHECK(answered.reply(1048, choice).empty());
+        const auto packet = lesson("answer", choice);
+        CHECK(packet["game"] == json(answered.state()));
+        CHECK(packet["game"]["log"].back()["type"] == 4);
+        CHECK(packet["game"]["log"].back()["title"] == choices[choice]["label"]);
+        CHECK(lesson("question") == question);
+    }
+    CHECK(fx.call("state") == live);
+    CHECK(files() == before);
+    CHECK(Fixture(assets, path).call("state") == live);
+    CHECK(fx.call("play")["nextTickMs"] == 375);
+    auto prompt = fx.call("state");
+    for (int i = 0; i < 80 && prompt["playing"] == true; ++i) prompt = fx.elapsed(1s);
+    CHECK(prompt["awaitingReply"] == true);
+    CHECK(lesson("answer", 1)["awaitingReply"] == false);
+    CHECK(fx.call("state") == prompt);
+    CHECK(fx.call("reply", {{"order", 1048}, {"choice", 0}})["playing"] == true);
+    fx.call("new");
+    const auto closed = fx.call("closeShift");
+    CHECK(closed["game"]["done"] == true);
+    CHECK(lesson("question") == question);
+    CHECK(fx.call("state") == closed);
+    CHECK(fx.call("load")["game"] == bookmark["game"]);
 }
 
 void persistence(const fs::path& assets, const fs::path& path) {
@@ -361,12 +455,13 @@ int main(int argc, char** argv) try {
         std::to_string(steady_clock::now().time_since_epoch().count()));
     commands(argv[1]);
     dialogueAndBookmark(argv[1]);
+    practice(argv[1], scratch / "practice.json");
     persistence(argv[1], scratch / "game.json");
     damagedFiles(argv[1], scratch / "backup.json");
     fullFleet(argv[1], scratch / "full.json");
     writeFailure(argv[1], scratch / "not-a-directory");
     fs::remove_all(scratch);
-    std::cout << "Commands, timing, dialogue, recovery and replay passed.\n";
+    std::cout << "Commands, timing, dialogue, practice, recovery and replay passed.\n";
     return 0;
 } catch (const std::exception& e) {
     std::cerr << e.what() << '\n';

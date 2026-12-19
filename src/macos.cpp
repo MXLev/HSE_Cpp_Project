@@ -42,6 +42,7 @@ Result send(id receiver, const char* selector, Args... args) {
 id cls(const char* name) { return reinterpret_cast<id>(objc_getClass(name)); }
 id string(const char* s) { return send(cls("NSString"), "stringWithUTF8String:", s); }
 using ScriptReply = void (^)(id, id);
+constexpr char tutorialKey[] = "OrbitTutorialSeenV1";
 
 struct Pool {
     id value = send(cls("NSAutoreleasePool"), "new");
@@ -54,6 +55,7 @@ struct Host {
     id app{}, window{}, web{}, indexURL{}, rootURL{};
     bool ready = false, active = true, closing = false;
     bool smoke = false, profile = false;
+    bool tutorialSeen = false;
     std::chrono::steady_clock::time_point started;
     unsigned generation = 0;
     std::chrono::steady_clock::time_point lastReload{};
@@ -109,7 +111,9 @@ void deliver(void* context) {
     Pool pool;
     id args = send(cls("NSDictionary"), "dictionaryWithObject:forKey:",
                    string(message->json.c_str()), string("snapshot"));
-    runScript("window.orbitReceive(JSON.parse(snapshot))", args);
+    runScript(host.smoke || host.tutorialSeen
+                  ? "window.orbitTutorialSeen=true; window.orbitReceive(JSON.parse(snapshot))"
+                  : "window.orbitReceive(JSON.parse(snapshot))", args);
 }
 
 void process(void* context) {
@@ -137,9 +141,18 @@ void receive(id, SEL, id, id message) {
         !send<BOOL>(send(message, "frameInfo"), "isMainFrame")) return;
     id data = send(message, "body");
     if (!send<BOOL>(data, "isKindOfClass:", objc_getClass("NSString"))) return;
+    id name = send(message, "name");
+    if (send<BOOL>(name, "isEqualToString:", string("orbitTutorial"))) {
+        if (!host.smoke && !host.tutorialSeen && send<BOOL>(data, "isEqualToString:", string("seen"))) {
+            send<void>(send(cls("NSUserDefaults"), "standardUserDefaults"),
+                       "setBool:forKey:", BOOL{true}, string(tutorialKey));
+            host.tutorialSeen = true;
+        }
+        return;
+    }
     const char* value = send<const char*>(data, "UTF8String");
     if (!value) return;
-    if (send<BOOL>(send(message, "name"), "isEqualToString:", string("orbitTheme"))) {
+    if (send<BOOL>(name, "isEqualToString:", string("orbitTheme"))) {
         const auto mode = std::string_view(value);
         id style{};
         if (mode == "dark" || mode == "light")
@@ -315,9 +328,9 @@ void launched(id delegate, SEL, id) try {
     host.assets = path;
     // Fail before presenting an empty window if a partial copy lost a script.
     for (const char* file : {"city.json", "bridge.js", "lib/vue.global.prod.js",
-            "js/app.js", "js/dispatch.js", "js/fleet.js", "js/icons.js", "js/map.js",
+            "js/app.js", "js/dispatch.js", "js/fleet.js", "js/icons.js", "js/lesson.js", "js/map.js",
             "js/panels.js", "js/shared.js", "js/stats.js", "css/base.css", "css/dispatch.css",
-            "css/management.css", "css/map.css", "css/panels.css", "img/assist.svg",
+            "css/lesson.css", "css/management.css", "css/map.css", "css/panels.css", "img/assist.svg",
             "img/cars.webp", "img/passengers.webp", "img/orbit.svg", "img/map-day.webp",
             "img/map-night.webp", "img/map-day-small.webp", "img/map-night-small.webp",
             "fonts/Manrope.woff2", "fonts/Onest.woff2"}) {
@@ -327,6 +340,9 @@ void launched(id delegate, SEL, id) try {
             return;
         }
     }
+    if (!host.smoke)
+        host.tutorialSeen = send<BOOL>(send(cls("NSUserDefaults"), "standardUserDefaults"),
+                                       "boolForKey:", string(tutorialKey));
     host.queue = dispatch_queue_create("studio.orbit.dispatch.engine", DISPATCH_QUEUE_SERIAL);
 
     const Size screen = send<Rect>(send(cls("NSScreen"), "mainScreen"), "visibleFrame").size;
@@ -349,6 +365,7 @@ void launched(id delegate, SEL, id) try {
     id controller = send(config, "userContentController");
     send<void>(controller, "addScriptMessageHandler:name:", delegate, string("orbit"));
     send<void>(controller, "addScriptMessageHandler:name:", delegate, string("orbitTheme"));
+    send<void>(controller, "addScriptMessageHandler:name:", delegate, string("orbitTutorial"));
     host.web = send(send(reinterpret_cast<id>(&OrbitWebViewClass), "alloc"),
                     "initWithFrame:configuration:", frame, config);
     send<void>(config, "release");

@@ -12,10 +12,12 @@
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/management.css">
   <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/lesson.css">
   <script defer src="lib/vue.global.prod.js"></script>
   <script defer src="bridge.js"></script>
   <script defer src="js/icons.js"></script>
   <script defer src="js/shared.js"></script>
+  <script defer src="js/lesson.js"></script>
   <script defer src="js/map.js"></script>
   <script defer src="js/dispatch.js"></script>
   <script defer src="js/fleet.js"></script>
@@ -25,7 +27,7 @@
 </head>
 <body>
   <div id="root" v-cloak>
-  <div id="app" :class="sizeClasses" :style="sizeStyle">
+  <div id="app" :class="sizeClasses" :style="sizeStyle" :data-lesson="s.lesson || null">
     <template v-if="s.packet">
       <header class="topbar">
         <button class="brand" @click="s.navigate('dispatch')" aria-label="Orbit · На карту">
@@ -65,14 +67,15 @@
         <stats-view v-else></stats-view>
       </main>
       <transition name="slide">
-        <aside v-if="s.drawer" class="drawer panel" :class="'show-'+s.drawer" :key="s.drawer" :aria-label="drawerTitle">
+        <aside v-if="s.drawer" class="drawer panel" :class="['show-'+s.drawer,{'with-case':s.drawer==='radio'&&(s.attention||s.resolution)}]" :key="s.drawer" :aria-label="drawerTitle">
           <div class="panel-top">
             <h2>{{drawerTitle}}</h2>
-            <button v-if="s.handheld && s.drawer==='radio' && !s.game.done" class="link radio-clock" @click="s.togglePlay()">
+            <button v-if="s.handheld && s.drawer==='radio' && !s.game.done && !s.lesson" class="link radio-clock" @click="s.togglePlay()">
               <glyph :name="s.playing?'pause':'play'" :size="14" filled></glyph>
               {{s.playing?'Пауза':'Продолжить'}}
             </button>
-            <button class="icon-btn close-drawer" @click="s.drawer=''" aria-label="Закрыть панель" data-tip="Закрыть · Esc"><glyph name="x" :size="21"></glyph></button>
+            <button v-if="s.lesson" class="link lesson-exit" data-lesson-exit @click="lesson.exit()">{{s.lesson==='done'?'Закрыть':'Выйти'}}<glyph name="x" :size="17"></glyph></button>
+            <button v-else class="icon-btn close-drawer" @click="s.drawer=''" aria-label="Закрыть панель" data-tip="Закрыть · Esc"><glyph name="x" :size="21"></glyph></button>
           </div>
           <radio-view v-if="s.drawer==='radio'"></radio-view>
           <car-details v-else-if="s.drawer==='car'"></car-details>
@@ -83,6 +86,7 @@
           <help-view v-else-if="s.drawer==='help'"></help-view>
         </aside>
       </transition>
+      <lesson-coach v-if="s.lesson && !s.drawer" :key="s.lesson"></lesson-coach>
       <transition name="fade">
         <div class="veil" v-if="s.confirm" @click.self="s.confirm=null">
           <div class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="modal-heading">

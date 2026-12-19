@@ -14,7 +14,7 @@ OrbitComponents['time-controls'] = {
       </button>
       <template v-if="!s.game.done">
         <button class="speed" v-for="k in [1,2,4]" :key="k" :class="{active:s.speed===k}" :aria-pressed="s.speed===k"
-                @click="s.speedTo(k)" :data-tip="'Скорость симуляции ×'+k">{{k}}×</button>
+                :data-speed="k" @click="s.lesson?lesson.advance('speed'):s.speedTo(k)" :data-tip="'Скорость симуляции ×'+k">{{k}}×</button>
       </template>
       <button v-else class="link final-link" @click="s.navigate('stats')">Итоги <glyph name="arrow-right" :size="15"/></button>
     </div>`
@@ -30,6 +30,11 @@ OrbitComponents['order-time'] = {
     </span>`
 };
 OrbitComponents['order-queue'] = {
+  watch:{
+    's.inspect'(){this.revealSelected()},
+    's.handheld'(){this.revealSelected()},
+    's.landscape'(){this.revealSelected()}
+  },
   computed:{
     tabCounts(){return [s.waiting.length,s.active.length,s.game.records.length]},
     empty(){
@@ -41,6 +46,11 @@ OrbitComponents['order-queue'] = {
     }
   },
   methods:{
+    revealSelected(){
+      if(s.handheld&&!s.inspect)this.$nextTick(()=>{
+        this.$el.querySelector('.order-card[aria-pressed=true]')?.scrollIntoView?.({block:'nearest'});
+      });
+    },
     record(o){return s.game.records.find(r=>r.order.id===o.id)},
     setFilter(i){s.filter=i;s.select(s.shown[0]?.id,!s.handheld)},
     sortBy(i){s.sort=i;s.pop=''},
@@ -55,6 +65,7 @@ OrbitComponents['order-queue'] = {
       <div class="queue-head">
         <div class="spread">
           <h2>Заказы</h2>
+          <lesson-invite v-if="s.handheld&&lesson.offered()"/>
           <div class="filter-anchor" data-menu>
             <button class="icon-btn filter-btn" :class="{active:s.pop==='filters'||s.sort||s.filter!==-1}" aria-label="Фильтр и сортировка"
                     data-tip="Фильтр и сортировка" @click="s.togglePop('filters')"><glyph name="sliders-horizontal" :size="19"/></button>
@@ -85,7 +96,8 @@ OrbitComponents['order-queue'] = {
       </div>
       <div :key="s.tab+'-'+s.filter" class="queue-list scroll" :class="{four:s.shown.length===4,filtered:s.filter!==-1}">
         <button v-for="o in s.shown" :key="o.id" class="order-card" :class="{selected:s.inspect&&s.order?.id===o.id,pending:o.decisionDue>=0&&s.tab===1}"
-                :aria-pressed="(s.handheld||s.inspect)&&s.order?.id===o.id" @click="s.select(o.id)">
+                :aria-pressed="(s.handheld||s.inspect)&&s.order?.id===o.id" :data-order="o.id"
+                @click="s.lesson?lesson.advance('order'):s.select(o.id)">
           <span class="card-name">
             <portrait :person="o.context.person"/>
             <span class="card-person grow"><strong class="ellipsis">{{s.rider(o).name}}</strong><tariff :tier="o.tier"/></span>
@@ -142,7 +154,7 @@ OrbitComponents['choice-card'] = {
   },
   template:`
     <button class="choice-card" :aria-pressed="selected" :class="{selected,unavailable:q.error}"
-            :data-tip="tooltip" @click="s.chooseCar(car.id)">
+            :data-tip="tooltip" :data-car="car.id" @click="s.lesson?lesson.advance('car'):s.chooseCar(car.id)">
       <vehicle-image :model="car.model"/>
       <span class="vehicle-caption grow">
         <span class="spread"><b class="ellipsis">{{s.uniqueName(car)}}</b>
@@ -278,9 +290,9 @@ OrbitComponents['order-inspector'] = {
       </div>
       <div class="order-actions" :class="{warned:warning}" v-if="s.tab===0">
         <div v-if="warning" class="dispatch-warning"><glyph name="triangle-alert" :size="16"/><span>{{warning}}</span></div>
-        <button class="btn big primary full dispatch-btn" :disabled="!s.quote||s.quote.error||s.busy" @click="s.assign()"
+        <button class="btn big primary full dispatch-btn" :disabled="!s.quote||s.quote.error||s.busy" @click="s.lesson?lesson.advance('dispatch'):s.assign()"
                 :data-tip="car?'Назначить '+s.uniqueName(car)+' · Enter':''">
-          Назначить авто <glyph name="arrow-right" :size="20" :weight="2.2"/>
+          <span class="ellipsis">Назначить {{s.handheld&&car?s.uniqueName(car):'авто'}}</span> <glyph name="arrow-right" :size="20" :weight="2.2"/>
         </button>
         <button class="reject-btn" @click="s.cancelOrder(o)">Отклонить заказ</button>
       </div>
@@ -304,7 +316,8 @@ OrbitComponents['desk-view'] = {
       <time-controls/>
       <order-queue/>
       <order-inspector v-if="s.inspect && s.order && !s.drawer" :key="s.order.id+'-'+s.tab"/>
-      <button class="radio-strip panel" :class="{alert:s.attention}" @click="s.toggleDrawer('radio')" data-tip="Открыть события · E">
+      <lesson-invite v-if="!s.handheld&&lesson.offered()"/>
+      <button v-else-if="!s.lesson" class="radio-strip panel" :class="{alert:s.attention}" @click="s.toggleDrawer('radio')" data-tip="Открыть события · E">
         <span class="orbit-face"><img src="img/assist.svg" alt="" width="44"></span>
         <span class="grow"><b class="ellipsis">{{title}}</b><span>{{text}}</span></span>
         <glyph :name="s.attention?'message-circle-more':'chevron-right'" :size="18"/>

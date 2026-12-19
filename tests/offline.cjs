@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const {createHash} = require('node:crypto');
 const scope = 'https://example.invalid/HSE_Cpp_Project/';
 const root = path.join(__dirname,'../dist');
 const read = file => fs.readFileSync(path.join(root,file));
@@ -26,6 +27,7 @@ function install(fail = false) {
               assert.equal(request.cache,'reload');
               assert.ok(request.url.startsWith(scope));
               const file = request.url.slice(scope.length);
+              assert.equal(request.integrity,'sha256-'+createHash('sha256').update(read(file)).digest('base64'));
               if (fail && file === 'orbit-engine.wasm') throw new Error('transfer interrupted');
               responses.set(request.url,read(file));
             }
@@ -38,12 +40,13 @@ function install(fail = false) {
     keys:async () => [...buckets.keys()],
     delete:async key => buckets.delete(key)
   };
-  let claimed = false;
+  let claimed = false, activatedEarly = false;
   vm.runInNewContext(worker,{
     URL, Request, caches,
     fetch(){throw new Error('unexpected network fallback');},
     self:{
       registration:{scope},clients:{async claim(){claimed = true;}},
+      async skipWaiting(){activatedEarly=true;},
       addEventListener(name,fn){handlers[name] = fn;}
     }
   });
@@ -53,16 +56,18 @@ function install(fail = false) {
     handlers.fetch({request:new Request(new URL(url,scope),{method}),respondWith(p){result=p;}});
     return result;
   }
-  return {start,get,buckets,claimed:()=>claimed};
+  return {start,get,buckets,claimed:()=>claimed,activatedEarly:()=>activatedEarly};
 }
 
 async function test() {
   const incomplete = install(true);
   await assert.rejects(incomplete.start('install'),/transfer interrupted/);
+  assert.equal(incomplete.activatedEarly(),false);
   assert.deepEqual([...incomplete.buckets.keys()],[other,old]);
 
   const sw = install();
   await sw.start('install');
+  assert.equal(sw.activatedEarly(),true);
   assert.equal(sw.buckets.size,3);
   assert.equal(sw.claimed(),false);
   await sw.start('activate');

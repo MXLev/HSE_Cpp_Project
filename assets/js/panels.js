@@ -24,6 +24,15 @@ OrbitComponents['choice-effects']={
 };
 OrbitComponents['radio-view']={
   data:()=>({filter:0}),
+  watch:{
+    's.landscape'(horizontal){
+      // Stacked messages become two columns. A portrait scroll offset can
+      // otherwise take the player straight past the answers into the log.
+      if(horizontal && (this.hasRequest || s.resolution)){
+        this.$nextTick(()=>{if(this.$el)this.$el.scrollTop=0});
+      }
+    }
+  },
   computed:{
     question(){return s.focusCase ? s.questions.find(o=>o.id===s.focusCase) : s.questions[0]},
     incident(){return this.question && s.detail.orders[this.question.id].story},
@@ -38,6 +47,7 @@ OrbitComponents['radio-view']={
   },
   methods:{
     async reply(index){
+      if(s.lesson)return lesson.answer(index);
       const o=this.question;
       const choice=this.incident.choices[index];
       const last=s.game.nextEntry;
@@ -64,11 +74,15 @@ OrbitComponents['radio-view']={
   template:`
     <div class="drawer-scroll scroll radio-log" :key="s.resolution?s.resolution.id:question?.id||0">
       <div v-if="s.resolution" class="answer-box">
-        <span class="row accent"><glyph name="circle-check" :size="18"/>Решение принято</span>
+        <span class="row accent"><glyph name="circle-check" :size="18"/>{{s.lesson?'Обучение пройдено':'Решение принято'}}</span>
         <h3>{{s.resolution.title}}</h3>
         <p>{{s.resolution.text}}</p>
         <choice-effects :effect="s.resolution.effect"/>
-        <button class="btn primary full" @click="nextCase">{{s.attention?'Следующий запрос':'К заказам'}}<glyph name="arrow-right" :size="17"/></button>
+        <template v-if="s.lesson">
+          <p>Оплата придёт после высадки. Пока такси в пути, можно брать другие заказы.</p>
+          <button class="btn primary full" data-lesson-finish @click="lesson.exit()">К своей смене<glyph name="arrow-right" :size="17"/></button>
+        </template>
+        <button v-else class="btn primary full" @click="nextCase">{{s.attention?'Следующий запрос':'К заказам'}}<glyph name="arrow-right" :size="17"/></button>
       </div>
       <template v-if="hasRequest">
         <div class="radio-tickets" v-if="s.attention>1">
@@ -76,44 +90,55 @@ OrbitComponents['radio-view']={
             <portrait :person="o.context.person" :size="25"/>{{s.rider(o).name}}
           </button>
         </div>
-        <div class="question-heading">
-          <span class="row"><i></i>{{s.playing?'До автоответа '+fmt.remaining(Math.ceil((question.decisionDue-s.game.tick)/s.speed)):'Ожидает решения · Пауза'}}</span>
-          <button class="link" @click="s.openOrder(question.id)">№{{question.id}} <glyph name="arrow-up-right" :size="14"/></button>
-        </div>
-        <h3 class="story-heading">{{incident.title}}</h3>
-        <div class="message passenger-msg">
-          <portrait :person="question.context.person" :size="37"/>
-          <div class="grow">
-            <b>{{s.rider(question).name}}</b>
-            <p>{{incident.passenger}}</p>
+        <div class="radio-case">
+          <div v-if="s.lesson" class="lesson-last" role="status" tabindex="-1">
+            <span class="lesson-count">Шаг 5 из 5</span>
+            <h3>Выберите ответ Максу</h3>
+            <p>Сравните затраты и реакцию Макса.<span v-if="!s.landscape"> Можно выбрать любой вариант.</span></p>
           </div>
-        </div>
-        <div class="message driver-msg">
-          <img width="38" height="38" src="img/assist.svg" alt="">
-          <div class="grow">
-            <b>{{s.uniqueName(s.car(question.car))}} · Бортовой ИИ</b>
-            <p>{{incident.car}}</p>
+          <div v-else class="question-heading">
+            <span class="row"><i></i>{{s.playing?'До автоответа '+fmt.remaining(Math.ceil((question.decisionDue-s.game.tick)/s.speed)):'Ожидает решения · Пауза'}}</span>
+            <button class="link" @click="s.openOrder(question.id)">№{{question.id}} <glyph name="arrow-up-right" :size="14"/></button>
           </div>
-        </div>
-        <div class="situation-metrics">
-          <span data-tip="Удовлетворённость"><glyph name="heart" :size="14"/>{{question.satisfaction}}%</span>
-          <span data-tip="Заряд"><glyph name="battery-medium" :size="16"/>{{s.car(question.car).battery}}%</span>
-          <span data-tip="До конца поездки"><glyph name="clock-3" :size="14"/>{{fmt.min(question.finish-s.game.tick)}}</span>
-        </div>
-        <p class="question-label">Ваше решение</p>
-        <div class="choices-radio">
-          <button v-for="(choice,i) in incident.choices" :key="i" :data-answer="i"
-                  :disabled="s.game.cash+choice.effect.cash<0||s.busy" @click="reply(i)">
-            <span class="grow"><b>{{choice.label}}</b><choice-effects :effect="choice.effect"/>
-            <small v-if="s.game.cash+choice.effect.cash<0">Недостаточно денег</small></span>
-            <glyph name="chevron-right" :size="16"/>
-          </button>
-        </div>
-        <div class="auto-explain"><glyph name="bot" :size="17"/>
-          <span>{{s.playing?'Когда время истечёт, решение примет машина.':'Если запустить время, бортовой ИИ ответит сам через '+fmt.remaining(Math.ceil((question.decisionDue-s.game.tick)/s.speed))+' при '+s.speed+'×.'}}</span>
+          <div class="conversation">
+            <h3 class="story-heading">{{incident.title}}</h3>
+            <div class="message passenger-msg">
+              <portrait :person="question.context.person" :size="37"/>
+              <div class="grow">
+                <b>{{s.rider(question).name}}</b>
+                <p>{{incident.passenger}}</p>
+              </div>
+            </div>
+            <div class="message driver-msg">
+              <img width="38" height="38" src="img/assist.svg" alt="">
+              <div class="grow">
+                <b>{{s.uniqueName(s.car(question.car))}} · Бортовой ИИ</b>
+                <p>{{incident.car}}</p>
+              </div>
+            </div>
+            <div class="situation-metrics">
+              <span data-tip="Удовлетворённость"><glyph name="heart" :size="14"/>{{question.satisfaction}}%</span>
+              <span data-tip="Заряд"><glyph name="battery-medium" :size="16"/>{{s.car(question.car).battery}}%</span>
+              <span data-tip="До конца поездки"><glyph name="clock-3" :size="14"/>{{fmt.min(question.finish-s.game.tick)}}</span>
+            </div>
+          </div>
+          <div class="decisions">
+            <p class="question-label">Ваше решение</p>
+            <div class="choices-radio">
+              <button v-for="(choice,i) in incident.choices" :key="i" :data-answer="i"
+                      :disabled="s.game.cash+choice.effect.cash<0||s.busy" @click="reply(i)">
+                <span class="grow"><b>{{choice.label}}</b><choice-effects :effect="choice.effect"/>
+                <small v-if="s.game.cash+choice.effect.cash<0">Недостаточно денег</small></span>
+                <glyph name="chevron-right" :size="16"/>
+              </button>
+            </div>
+            <div v-if="!s.lesson" class="auto-explain"><glyph name="bot" :size="17"/>
+              <span>{{s.playing?'Когда время истечёт, решение примет машина.':'Если запустить время, бортовой ИИ ответит сам через '+fmt.remaining(Math.ceil((question.decisionDue-s.game.tick)/s.speed))+' при '+s.speed+'×.'}}</span>
+            </div>
+          </div>
         </div>
       </template>
-      <div class="log-archive">
+      <div class="log-archive" v-if="!s.lesson">
         <div class="spread">
           <h3>{{linked?'Заказ №'+s.focusCase:'Журнал смены'}}</h3>
           <button class="link" v-if="linked" @click="s.focusCase=0;filter=0">Все события</button>
@@ -169,6 +194,7 @@ OrbitComponents['preferences-view']={
   },
   template:`
     <div class="drawer-scroll scroll settings-scroll">
+      <lesson-entry/>
       <h4>Оформление</h4>
       <div class="segments theme-choices">
         <button v-for="([key,icon,title]) in [['light','sun','Светлая'],['dark','moon','Тёмная'],['system','monitor','Авто']]"
@@ -315,6 +341,7 @@ OrbitComponents['help-view']={
   ]}),
   template:`
     <div class="drawer-scroll scroll guide">
+      <lesson-entry/>
       <h3>Вы — диспетчер Orbit</h3>
       <p>До 22:00 управляйте парком роботакси и выполните цель смены. Нажмите на часы над картой, чтобы узнать план и обстановку в городе.</p>
       <h4>1. Назначьте машину</h4>

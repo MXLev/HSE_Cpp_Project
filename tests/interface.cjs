@@ -70,6 +70,70 @@ async function mount(width,height,db,base){
   assert.ok(store.packet.persistent);
   return {w,d,$,all,click,store,advance:async delta=>{now+=delta;assert.ok(await store.send('tick'));await w.Vue.nextTick();},unmount(){w.close()}};
 }
+async function practice(){
+  const db=new IDBFactory(),base='https://mxlev.github.io/HSE_Cpp_Project/';
+  const args=[390,844,db,base];
+  const tab=await mount(...args);
+  const {w,d,$,click,store,advance}=tab;
+  const key=code=>d.dispatchEvent(new w.KeyboardEvent('keydown',{code,bubbles:true,cancelable:true}));
+  const at=name=>until(()=>store.lesson===name && !store.lessonLoading,'expected step '+name);
+  const before=store.packet;
+  click('.lesson-invite [data-lesson-start]');
+  await at('order');
+  click('.order-card[data-order="1049"]');
+  click('.gear');
+  assert.equal(store.drawer,'');
+  assert.equal(store.lesson,'order');
+  assert.equal(await store.send('save'),false);
+  assert.equal(await store.send('play'),false);
+  key('Enter');await at('car');
+  click('[data-lesson-back]');await at('order');
+  click('[data-order="1048"]');await at('car');
+  click('.choice-card[data-car="1"]');await at('dispatch');
+  click('.dispatch-btn');await at('speed');
+  click('[data-lesson-back]');await at('dispatch');
+  click('.dispatch-btn');await at('speed');
+  key('Digit4');await at('reply');
+  assert.equal(store.game.tick,12);
+  click('[data-answer="0"]');await at('done');
+  assert.equal(store.game.cash,before.game.cash-80);
+  click('[data-lesson-finish]');await at('');
+  assert.equal(store.packet,before);
+  assert.equal($('.lesson-invite'),null);
+  assert.equal(store.inspect,false);
+
+  // Training launched after dispatch must pause the real car, even if the
+  // player exits with a shortcut, and cannot overwrite a manual save.
+  click('[data-order="1048"]');await until(()=>$('.dispatch-btn'),'first real order');
+  click('.dispatch-btn');await until(()=>store.playing,'real trip running');
+  await advance(2250);
+  await store.send('save');
+  const live=JSON.stringify(store.game),manual=JSON.stringify(store.packet.manual);
+  const selected=store.selected,tabIndex=store.tab;
+  click('.gear');await until(()=>$('.settings-scroll [data-lesson-start]'),'settings');
+  click('.settings-scroll [data-lesson-start]');await at('order');
+  key('Escape');await at('');
+  assert.ok(!store.playing);
+  assert.equal(JSON.stringify(store.game),live);
+  assert.equal(JSON.stringify(store.packet.manual),manual);
+  assert.equal(store.selected,selected);
+  assert.equal(store.tab,tabIndex);
+  await store.send('play');
+  for(let i=0;i<20 && !store.attention;i++)await advance(1000);
+  await until(()=>$('.choices-radio button'),'passenger waiting');
+  const question=JSON.stringify(store.game);
+  click('.gear');await until(()=>$('.settings-scroll [data-lesson-start]'),'settings at question');
+  click('.settings-scroll [data-lesson-start]');await at('order');
+  click('[data-lesson-exit]');await at('');
+  await until(()=>$('.choices-radio button'),'restore original question');
+  assert.equal(JSON.stringify(store.game),question);
+  tab.unmount();
+  const returned=await mount(...args);
+  assert.equal(JSON.stringify(returned.store.game),question);
+  assert.equal(JSON.stringify(returned.store.packet.manual),manual);
+  returned.unmount();
+  console.log('PASS tutorial, keyboard, blocked actions, back, pause, original question and both saves');
+}
 async function test(mobile){
   const db=new IDBFactory(),base=mobile?'https://private.example.invalid/':'https://mxlev.github.io/HSE_Cpp_Project/';
   const args=mobile?[390,844,db,base]:[1440,900,db,base];
@@ -137,6 +201,7 @@ async function test(mobile){
   console.log('PASS',mobile?'mobile':'desktop','Vue + worker + Wasm, timer, 2 responses, ride, fleet, analytics, preferences, save and restore, expiry');
 }
 (async()=>{
+  await practice();
   for(const mobile of [false,true]) await test(mobile);
   assert.deepEqual(errors,[]);
 })().catch(err=>{console.error(err,errors.slice(0,4));process.exitCode=1;});

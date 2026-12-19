@@ -3,17 +3,20 @@
 const prefix = 'orbit-static:' + self.registration.scope + ':';
 const bucket = prefix + ORBIT_VERSION;
 const base = new URL(self.registration.scope);
-const files = new Set(ORBIT_FILES.map(file => new URL(file,base).href));
+const files = new Map(ORBIT_FILES.map(([file,hash]) => [new URL(file,base).href, hash]));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(bucket);
     try {
-      await cache.addAll([...files].map(url => new Request(url, {cache:'reload'})));
+      await cache.addAll([...files].map(([url,integrity]) => new Request(url, {cache:'reload',integrity})));
     } catch (error) {
       await caches.delete(bucket);
       throw error;
     }
+    // Activate a complete update even when the previous tab's dedicated
+    // worker has not shut down yet. Never navigate or interrupt a running game.
+    await self.skipWaiting();
   })());
 });
 

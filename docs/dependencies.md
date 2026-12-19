@@ -36,3 +36,4 @@
 
 - Браузерная версия проверена с [Emscripten 3.1.69](https://github.com/emscripten-core/emscripten/tree/3.1.69). Уведомления для [Emscripten](../web/EMSCRIPTEN-LICENSE), [musl](../web/MUSL-LICENSE), [libc++](../web/LIBCXX-LICENSE) и [libc++abi](../web/LIBCXXABI-LICENSE) попадают в каталог `lib` статического сайта.
 - Node.js 18+ нужен для формирования сайта. Скрипт упаковки использует только встроенные модули. Тесты дополнительно используют [fake-indexeddb 6](https://github.com/dumbmatter/fakeIndexedDB) под лицензией Apache-2.0 и [jsdom 26.1.0](https://github.com/jsdom/jsdom) под лицензией MIT. В сборку игры эти зависимости не входят.
+- Для проверки касаний, поворотов и автономного запуска в Chromium используется [Playwright](https://github.com/microsoft/playwright) под лицензией Apache-2.0. Он устанавливается отдельно для браузерных тестов.
