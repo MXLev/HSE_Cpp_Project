@@ -204,6 +204,10 @@ async function test(browser,url,width,height,ride,rotate) {
       }
       await tap('[data-answer="1"]');
       await wait('.answer-box');
+      if(!mobile){
+        await page.waitForFunction(()=>s.attention>0 && !s.playing,null,timeouts);
+        assert.match(await page.locator('.answer-box button').textContent(),/Следующий запрос/);
+      }
       await tap('.answer-box button');
       await wait('.choices-radio');
       await tap('[data-answer="0"]');

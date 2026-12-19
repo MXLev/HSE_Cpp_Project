@@ -161,9 +161,21 @@ async function test(mobile){
   }
   const lesson=all('.choices-radio button').find(b=>/лекцию/i.test(b.textContent));assert.ok(lesson);lesson.click();
   await until(()=>$('.answer-box button'),'first answer');
+  if(!mobile){
+    // At 4x the follow-up can arrive while the player is still reading.
+    // The control under the pointer must remain the continue button.
+    const next=$('.answer-box button');
+    for(let i=0;i<25 && !store.attention;i++)await advance(250);
+    assert.ok(store.attention && !store.playing);
+    assert.equal($('.answer-box button')===next,true,'keep the first result until acknowledged');
+    assert.match(next.textContent,/Следующий запрос/);
+    assert.equal($('.choices-radio'),null);
+  }
   click('.answer-box button');
-  await until(()=>store.drawer==='','close radio after answer');
-  if(!store.playing)await store.togglePlay();
+  if(mobile){
+    await until(()=>store.drawer==='','close radio after answer');
+    if(!store.playing)await store.togglePlay();
+  }
   for(let i=0;i<25 && !store.attention;i++)await advance(250);
   await until(()=>store.attention&&$('.choices-radio button'),'second question');
   click('.choices-radio button');
