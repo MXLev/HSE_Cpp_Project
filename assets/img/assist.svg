@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="shell" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff"/><stop offset=".36" stop-color="#e2edf2"/><stop offset=".85" stop-color="#91a9b5"/><stop offset="1" stop-color="#435268"/></linearGradient>
+    <radialGradient id="face" cx=".35" cy=".1" r=".8"><stop stop-color="#3d5969"/><stop offset=".55" stop-color="#102735"/><stop offset="1" stop-color="#041319"/></radialGradient>
+    <linearGradient id="band" x1="0" x2="0" y2="1"><stop stop-color="#95fffb"/><stop offset=".65" stop-color="#13ecd3"/><stop offset="1" stop-color="#137582"/></linearGradient>
+    <linearGradient id="gloss" x1=".28" x2=".6" y2="1"><stop stop-color="#f8fcff" stop-opacity=".39"/><stop offset="1" stop-color="#eafaff" stop-opacity="0"/></linearGradient>
+    <filter id="sh"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <g transform="rotate(-6 60 60)">
+    <rect x="4" y="46" width="112" height="34" rx="14" fill="#132939" stroke="#092931" stroke-width="3"/>
+    <rect x="5" y="48" width="110" height="29" rx="11" fill="url(#band)"/>
+    <rect x="24" y="15" width="72" height="86" rx="29" fill="url(#shell)"/>
+    <rect x="13" y="17" width="94" height="84" rx="37" fill="url(#shell)" stroke="#effdff" stroke-opacity=".48" stroke-width="2"/>
+    <path d="M17 60C17 35 33 32 61 32s43 4 43 27S94 90 61 90 17 81 17 60" fill="url(#face)" stroke="#526571" stroke-width="2"/>
+    <path d="M26 56C26 37 39 36 59 36s36 4 36 21Q55 43 26 65Z" fill="url(#gloss)"/>
+    <g fill="#11fff4" filter="url(#sh)"><rect x="40" y="49" width="11" height="24" rx="6"/><rect x="73" y="49" width="11" height="24" rx="6"/></g>
+    <g fill="#62fff5"><rect x="41" y="50" width="9" height="22" rx="5"/><rect x="74" y="50" width="9" height="22" rx="5"/></g>
+  </g>
+</svg>

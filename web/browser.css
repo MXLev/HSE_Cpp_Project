@@ -1,0 +1,128 @@
+/* Additional layout for browsers. Share the actual dispatcher, fleet,
+   conversations and reports, including the same component event handlers. */
+.boot {place-content:center;gap:15px;color:var(--sub);font-size:1rem}
+.boot img {margin:auto}
+.veil .modal>button {margin-top:20px}
+button {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none) {
+  .tip {display:none!important}
+  .map-controls button, .icon-btn {touch-action:manipulation}
+}
+#app.handheld {
+  --header:54px;--dock:calc(61px + env(safe-area-inset-bottom,0px));
+  --room:calc(100 * var(--vh) - var(--header) - var(--dock));
+  --drawer-width:100%;--margin:0px;--center:50%;--pad:16px;--card-radius:15px;
+}
+.handheld .topbar {padding:0 12px;gap:8px}
+.handheld .brand {font-size:21px;gap:4px;margin:0}
+.handheld .brand img {width:31px;height:31px}
+.handheld .hud {gap:4px;font-size:14px}
+.handheld .top-finance {gap:12px}
+.handheld .money .glyph,.handheld .top-tools:before {display:none}
+.handheld .top-tools {gap:0}
+.handheld .top-tools button {width:34px;height:40px}
+.handheld .tabs-main {
+  position:absolute;top:calc(var(--header) + var(--room));inset-inline:0;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;height:var(--dock);
+  background:var(--top);border-top:1px solid var(--line);padding:4px 6px env(safe-area-inset-bottom,0px)
+}
+#app.handheld .nav-tab {position:relative;padding:0 2px;height:49px;gap:3px;
+  font-size:12px;line-height:16px;flex-direction:column;letter-spacing:-.02em}
+#app.handheld .nav-tab span {display:block}
+.handheld .notice-number {position:absolute;top:0;left:calc(50% + 6px)}
+.handheld .workspace {margin-bottom:var(--dock)}
+.handheld .desk {--boundary:clamp(207px,calc(var(--room)*.33),340px)}
+.handheld .desk.cleared {--boundary:clamp(213px,calc(var(--room)*.44),425px)}
+#app.handheld .city-map {--left-edge:0px;--right-edge:0px;inset:48px 0 auto;height:calc(var(--boundary) - 30px)}
+.handheld .desk .time-controls {inset:0 0 auto;transform:none;width:100%;height:48px;
+  background:var(--sheet);justify-content:center;gap:5px;border:none;border-radius:0;padding:4px 6px}
+.handheld .time-controls .shift-link {gap:8px}
+.handheld .time-controls .clock {font-size:16px}
+.handheld .time-controls .shift-label {display:inline;font-size:13px}
+.handheld .time-controls button {height:36px}
+.handheld .time-controls .cut {margin:0 2px}
+.handheld .map-controls {bottom:23px;right:7px;gap:4px}
+.handheld .map-controls .panel {width:34px;border-radius:11px}
+.handheld .map-controls button {height:33px}
+.handheld .map-controls .pop {right:41px;bottom:0}
+.handheld .map-controls .pop button {height:36px}
+.handheld .map-pin {transform:scale(.69);transform-origin:50% 61px}
+.handheld .map-car .car-art svg {width:34px}
+.handheld .map-car .car-art:after,.handheld .map-car .car-art:before {display:none}
+.handheld .map-guide {right:18px}
+.handheld .trip-badge {left:10px!important;top:10px!important;transform:none;padding:6px 9px;border-radius:10px}
+.handheld .district {font-size:10px;opacity:.8}
+.handheld .radio-strip {display:none}
+.handheld .radio-strip.alert {display:flex;left:12px;bottom:auto;top:calc(var(--boundary) - 53px);
+  width:auto;transform:none;padding:5px 10px 5px 5px;min-height:40px;gap:7px;max-width:76%}
+.handheld .radio-strip.alert:active {transform:scale(.99)}
+.handheld .radio-strip.alert .orbit-face {width:29px}
+.handheld .radio-strip.alert .grow>span {display:none}
+.handheld .queue,.handheld .inspector,.handheld .queue.reduced {
+  inset:var(--boundary) 0 0;width:100%;max-height:none;box-shadow:0 -4px 18px #04122512;
+  border-radius:21px 21px 0 0;border:0;border-top:1px solid var(--rim);background:var(--sheet)
+}
+.handheld .desk:not(.cleared) .queue {display:none}
+.handheld .queue-head {padding:9px 16px}
+.handheld .queue .filter-pop {top:-155px;max-height:calc(var(--room) - 65px);overflow:auto}
+.handheld .queue-head>.spread {margin-bottom:5px}
+.handheld .order-tabs button {min-height:32px;font-size:14px}
+.handheld .queue .queue-list {margin:0;padding:2px 12px 12px;gap:8px;flex:1}
+.handheld .queue .queue-list .order-card {padding:12px 14px;min-height:0;max-height:none;flex:none;gap:9px}
+.handheld .queue .order-card:first-child[aria-pressed=true] {border-color:var(--soft-border);background:var(--soft-sel)}
+.handheld .queue-footer {display:none}
+.handheld .address-lines {font-size:14px;line-height:18px}
+.handheld .card-person strong,.handheld .fare {font-size:16px}
+.handheld .card-person,.handheld .fare-col {gap:3px}
+.handheld .inspector-head {padding:8px 16px 0}
+.handheld .inspector-head h2 {font-size:17px}
+.handheld .inspector-head .wait {font-size:14px}
+.handheld .inspector-head .link {min-height:37px;gap:5px;font-size:14px}
+.handheld .inspector-scroll {margin-top:6px;padding-bottom:10px}
+.handheld .passenger-section .address-lines {margin:6px 0 10px}
+.handheld .inspector .quote {font-size:14px}
+.handheld .inspector .choices {gap:7px}
+.handheld .inspector .choice-card {padding:6px 12px;min-height:69px;gap:12px}
+.handheld .inspector .forecast {display:flex;gap:6px}
+.handheld .order-actions {display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid var(--line)}
+.handheld .order-actions.warned {flex-wrap:wrap}
+.handheld .order-actions .dispatch-warning {flex-basis:100%}
+.handheld .order-actions .btn {width:auto;min-height:45px;padding:0 8px;flex:1}
+.handheld .order-actions .reject-btn {width:91px;min-height:43px;margin:0;line-height:1.28}
+#app.handheld .drawer {inset:var(--header) 0 var(--dock);width:100%;max-height:none;border:0;border-radius:0;box-shadow:none;background:var(--sheet)}
+.handheld .drawer .panel-top {padding:10px 16px}
+.handheld .drawer .radio-clock {margin-left:auto;font-size:14px;min-height:36px}
+.handheld .drawer-scroll {padding:16px}
+.handheld .drawer .message p,.handheld .drawer .choices-radio b {font-size:15px}
+.handheld .toast {top:calc(var(--header) + 52px);max-width:90%;width:max-content}
+.handheld .modal {padding:20px}
+.handheld .modal-actions {flex-wrap:wrap}
+.handheld .page-width {width:calc(100% - 24px);padding:16px 0 22px}
+.handheld .section-bar {display:grid;grid-template-columns:100%;gap:10px;margin-bottom:12px}
+.handheld .section-bar .time-controls {justify-content:center;gap:3px;padding:4px 5px}
+.handheld .section-bar .time-controls .clock {font-size:15px}
+.handheld .stats .section-bar>.row {justify-content:space-between}
+.handheld .stats .section-bar .filter-anchor {margin:0}
+.handheld .stats .section-bar .report-list {left:auto;right:0}
+.handheld .stats .totals {grid-template-columns:repeat(2,minmax(0,1fr))}
+.handheld .stats .report-goal {flex-direction:column;align-items:stretch;gap:12px}
+.handheld .report-goal .btn {width:100%}
+.handheld .chart-box .segments {flex:1}
+.handheld .chart-grid span,.handheld .hour>span {font-size:11px}
+.handheld .fleet-toolbar {flex-wrap:wrap;margin-bottom:12px}
+.handheld .fleet-toolbar .segments {width:100%}
+.handheld .fleet-toolbar .grow {display:none}
+.handheld .search-input {flex:1;padding:0 10px}
+.handheld .search-input input {font-size:16px}
+.handheld .garage-pop {max-height:calc(var(--room) - 232px);overflow:auto}
+.handheld .garage-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:12px}
+.handheld .settings-scroll .pref-pair {flex-wrap:wrap}
+@media(max-width:390px){
+  .handheld .brand {font-size:0;gap:0}
+  .handheld .brand img {width:35px;height:35px}
+  .handheld .top-finance {gap:10px}
+}
+@media(max-width:520px) {
+  .handheld .time-controls .clock .glyph {display:none}
+  .handheld .time-controls .shift-link {padding:0 5px}
+}

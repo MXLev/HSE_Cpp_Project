@@ -1,0 +1,14 @@
+/build*/
+/out/
+/dist/
+/.cache/
+/.idea/
+/.vscode/
+.DS_Store
+*.app/
+compile_commands.json
+*.tmp
+*.log
+*.zip
+__pycache__/
+node_modules/
