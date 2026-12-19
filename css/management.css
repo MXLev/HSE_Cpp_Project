@@ -1,0 +1,176 @@
+.management {height:100%;background:var(--bg);transition:background .28s}
+.page-width {width:min(calc(100% - var(--margin) * 4),1420px);margin:0 auto;padding:32px 0 42px}
+.section-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+.section-bar>.row {gap:16px}
+.section-bar h1 {font-weight:770;font-size:33px;letter-spacing:-.043em}
+.total-badge {display:inline-flex;align-items:center;justify-content:center;padding:0 10px;height:29px;font-size:15px;
+  color:var(--sub);background:var(--raised);border-radius:11px;font-weight:620}
+.section-bar .time-controls {position:static;transform:none;height:47px;border-radius:15px;box-shadow:none;background:var(--sheet);border-color:var(--line)}
+.section-bar .time-controls .shift-link {font-size:13px}
+.section-bar .time-controls .clock {font-size:15px}
+.fleet-toolbar {display:flex;align-items:center;gap:15px;margin-bottom:22px;position:relative;z-index:2}
+.fleet-toolbar .filter-anchor {margin:0}
+.fleet-toolbar .segments {background:var(--sheet);border:1px solid var(--line);border-radius:14px}
+.fleet-toolbar .segments button {min-height:32px;padding:0 14px;min-width:122px;font-size:14px}
+.fleet-toolbar .segments button.active {background:var(--soft);color:var(--accent);box-shadow:none}
+.fleet-toolbar .btn.muted,.report-pick.btn.muted {border:1px solid var(--line);background:var(--sheet);font-size:13.5px}
+.fleet-toolbar .btn.muted:hover,.report-pick.btn.muted:hover {background:var(--raised)}
+.fleet-toolbar .btn.active {color:var(--accent);border-color:var(--soft-border)}
+.availability {font-size:14px;color:var(--sub);display:flex;align-items:center;gap:7px}
+.availability i {width:6px;height:6px;background:var(--green);border-radius:50%}
+.search-input {min-width:0;width:230px;height:41px;border-radius:13px;background:var(--sheet);border:1px solid var(--line);color:var(--muted);
+ display:flex;align-items:center;gap:8px;padding:0 13px}
+.search-input:focus-within {border-color:var(--soft-border)}
+.search-input input {width:100%;min-width:0;background:none;color:var(--ink);border:0;font-size:13.5px;outline:none}
+.search-input input::placeholder {color:var(--muted)}
+.search-input input:focus-visible {outline:none}
+.garage-pop {right:0;top:48px;min-width:205px;max-height:calc(var(--room) - 145px)}
+.garage-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.garage-card {position:relative;display:flex;flex-direction:column;overflow:hidden}
+.garage-card:hover {border-color:var(--soft-border)}
+.garage-body {padding:20px 22px 18px;display:flex;min-width:0;flex-direction:column;align-items:stretch;justify-content:flex-start;flex:1}
+button.garage-body:focus-visible {outline-offset:-3px;border-radius:calc(var(--rad) - 1px)}
+.garage-name {display:flex;align-items:baseline;gap:10px}
+.garage-name strong {font:750 22px/1.26 var(--display);letter-spacing:-.03em}
+.garage-name span {font-size:12px;color:var(--muted)}
+.garage-body>.tariff,.garage-body>.personality {margin-top:4px}
+.personality {font-size:13px;color:var(--sub)}
+.car-stage {position:relative;display:flex;justify-content:center;align-items:center;isolation:isolate;
+ height:clamp(115px,calc(var(--vh) * 15.5),166px);margin:2px 0 6px}
+.car-stage:before {content:'';position:absolute;inset:-22% 0;background:radial-gradient(ellipse at 50% 62%,var(--model-tint,#70bbd9),transparent 62%);
+  opacity:.115;z-index:-1;pointer-events:none}
+.car-stage:after {content:"";position:absolute;bottom:6%;width:61%;height:18%;background:#03080f80;filter:blur(12px);border-radius:50%;z-index:-1}
+[data-theme=light] .car-stage:after {background:#0d1b2940}
+.car-stage .vehicle-image {height:106%;width:auto;max-width:90%;filter:drop-shadow(0 7px 4px #0108113d);transition:transform .28s}
+.garage-card:hover .vehicle-image {transform:translateY(-3px) scale(1.035)}
+.metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.metrics.small {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.one-metric {display:flex;flex-direction:column;gap:5px;align-items:stretch;font-size:12.5px;color:var(--sub)}
+.one-metric b {display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);font-weight:610}
+.one-metric .gauge {height:4px}
+.fleet-foot {padding:14px 22px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);min-height:49px}
+.fleet-foot button {gap:6px;font-weight:560}
+.fleet-job {color:var(--blue)}
+.fleet-job:hover {color:var(--ink)}
+.bio {font-size:14px;line-height:1.45;color:var(--sub)}
+.garage-body .bio {min-height:42px}
+.specialties,.catalog-specs {display:flex;align-items:center;gap:9px 15px;flex-wrap:wrap;font-size:12px;color:var(--body);margin-top:13px}
+.specialties span,.catalog-specs span {display:flex;align-items:center;gap:5px}
+.specialties .glyph {color:var(--sub)}
+.catalog-specs {margin-top:auto;padding-top:18px;gap:10px;font-size:13px}
+.catalog-specs span {background:var(--highlight);border-radius:8px;padding:6px 9px}
+.catalog-specs .glyph {color:var(--accent)}
+.buy-cost {color:var(--ink);font:730 18px/1.25 var(--display);white-space:nowrap;letter-spacing:-.035em}
+.buy-disabled {display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.25}
+.stats .section-bar .row {position:relative;z-index:4}
+.report-list {max-height:340px;top:45px;left:0;min-width:215px}
+.report-pick .glyph {color:var(--sub)}
+.report-goal {display:flex;align-items:center;gap:36px;padding:21px 25px;margin-bottom:18px;background:linear-gradient(108deg,var(--soft),transparent 78%),var(--sheet)}
+.shift-goal {display:flex;gap:17px;align-items:center;flex:1}
+.goal-medal {display:grid;place-items:center;flex-shrink:0;width:50px;height:50px;border-radius:17px;background:var(--soft);color:var(--accent)}
+.shift-goal.won .goal-medal {color:var(--gold);background:#ffbb4419}
+.shift-goal .spread {font-size:14px}
+.shift-goal .num {font-weight:560;font-size:13px;white-space:nowrap}
+.shift-goal .gauge {margin:9px 0 6px;height:6px}
+.shift-goal small {color:var(--sub)}
+.goal-actions {display:flex;align-items:center;gap:32px}
+.reputation {display:flex;flex-direction:column;gap:3px}
+.reputation b {display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.reputation b .glyph {color:var(--sub)}
+.totals {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.funds {display:flex;flex-direction:column;gap:9px;padding:20px 23px}
+.funds .row {font-weight:500;color:var(--sub);font-size:13.5px}
+.funds strong {font:740 26px/1.22 var(--display);letter-spacing:-.043em}
+.stats-grid {display:grid;grid-template-columns:minmax(0,1.56fr) minmax(0,1fr);gap:16px}
+.stats-grid>article {padding:23px}
+.stats-grid h3 {letter-spacing:-.027em}
+.legend {display:flex;gap:18px;margin-top:8px;font-size:12.5px;color:var(--sub)}
+.legend span {display:flex;align-items:center;gap:6px}
+.legend span:before {content:"";width:8px;height:8px;background:var(--solid);border-radius:3px}
+.legend span+span:before {background:var(--violet)}
+.chart-box {display:flex;flex-direction:column}
+.chart-box .segments {min-width:195px}
+.bar-plot {position:relative;min-height:145px;flex:1;margin:24px 6px 28px 71px;display:flex}
+.chart-grid {border-bottom:1px dashed var(--line);position:absolute;left:0;right:0;pointer-events:none;height:0}
+.chart-grid span {position:absolute;right:calc(100% + 13px);transform:translateY(-50%);white-space:nowrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hour {flex:1;position:relative}
+.hour .bars {display:flex;align-items:flex-end;justify-content:center;gap:4%;position:absolute;inset:0 0 1px}
+.bars i {display:block;width:24%;max-width:43px;background:linear-gradient(to bottom,var(--solid),#18bbae);border-radius:7px 7px 0 0;transition:height .3s ease}
+.bars i+i {background:linear-gradient(to bottom,#bd9cff,#8262da)}
+.hour>span {position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);font-size:12px;color:var(--sub)}
+.hour:hover {background:var(--highlight);border-radius:7px}
+.plot-note {position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+  padding:10px 15px;background:var(--sheet);color:var(--sub);font-size:13px;text-align:center;width:max-content;max-width:90%}
+.passenger-stats {display:flex;align-items:center;gap:21px;margin:17px 0 21px}
+.passenger-stats b {font-weight:680;letter-spacing:-.027em;font-size:21px}
+.passenger-stats p {margin-top:4px;font-size:13px}
+.ring {height:92px;width:92px;display:grid;place-items:center;flex:none;border-radius:50%;position:relative;isolation:isolate}
+.ring:before {position:absolute;inset:9px;border-radius:50%;z-index:-1;content:"";background:var(--sheet)}
+.ring strong {font:720 19px/1 var(--display);letter-spacing:-.036em}
+.ledger {display:flex;flex-direction:column;gap:11px;color:var(--sub);font-size:14px}
+.ledger b {color:var(--body);font-weight:560;white-space:nowrap}
+.ledger h4 {color:var(--ink);letter-spacing:-.02em;margin-bottom:2px}
+.balance {padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:20px;justify-content:flex-start;gap:34px}
+.balance>div {display:flex;flex-direction:column;gap:5px}
+.balance b {font-size:19px;letter-spacing:-.029em}
+.balance>.glyph {color:var(--muted)}
+.receipt {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+.receipt .ledger {font-size:13px;gap:9px}
+.fleet-health p {font-size:13px;margin:8px 0 24px}
+.fleet-health .link {font-size:13px}
+.condition {margin-top:19px}
+.condition span {color:var(--sub)}
+.condition .gauge {margin-top:8px;height:7px}
+
+.short .page-width {padding:22px 0 34px}
+.short .section-bar {margin-bottom:18px}
+.short .section-bar h1 {font-size:29px}
+.short .fleet-toolbar {margin-bottom:16px}
+.short .garage-grid {gap:14px}
+.short .garage-body {padding:16px 19px 15px}
+.short .garage-body .car-stage {height:clamp(93px,calc(var(--vh) * 14),125px);margin:0 0 6px}
+.short .garage-name strong {font-size:20px}
+.short .fleet-foot {padding:12px 19px;min-height:44px}
+.short .funds {padding:17px 19px}
+.short .funds strong {font-size:23px}
+.short .stats-grid>article {padding:19px}
+.short .report-goal {padding:16px 21px}
+.narrow .page-width {width:calc(100% - var(--margin) * 3)}
+.narrow .garage-grid {gap:13px}
+.narrow .garage-body {padding-left:16px;padding-right:16px}
+.narrow .fleet-foot {padding-left:16px;padding-right:16px}
+.narrow .metrics.small {gap:12px}
+.narrow .availability {font-size:13px}
+.narrow .search-input {width:192px}
+.narrow .stats-grid {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.narrow .stats-grid>article {padding:17px}
+.narrow .ledger {font-size:13px}
+.narrow .receipt {gap:21px}
+.narrow .receipt .ledger {font-size:12.5px}
+.narrow .report-goal {gap:22px}
+.narrow .goal-actions {gap:19px}
+.narrow .funds {padding:16px}
+.narrow .chart-box .segments {min-width:168px}
+.narrow .chart-box .segments button {font-size:12px}
+.slim .garage-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.slim .page-width {width:calc(100% - 38px)}
+.slim .availability {display:none}
+.slim .receipt {display:flex;flex-direction:column}
+.slim .goal-medal {display:none}
+.slim .report-goal {padding:15px}
+.slim .stats-grid {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:13px}
+.slim .passenger-stats {gap:13px}
+.slim .totals {gap:10px}
+.slim .chart-box>.spread {flex-wrap:wrap}
+.slim .funds strong {font-size:21px}
+.slim .funds .row {font-size:12.5px}
+.tiny .reputation {display:none}
+.tiny .fleet-toolbar {gap:8px}
+.tiny .fleet-toolbar .segments button {min-width:94px;padding:0 5px}
+.tiny .report-pick.btn {padding:0 10px}
+.tiny .stats-grid {display:flex;flex-direction:column}
+.tiny .section-bar h1 {font-size:24px}
+.tiny .funds {padding:12px}
+.tiny .section-bar>.row {gap:8px}
+.tiny .funds .row {gap:5px}
+.tiny .funds .row .glyph {display:none}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="Управляйте парком автономного такси в браузере. Назначайте машины, решайте споры и успейте выполнить план до 22:00.">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1319">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdfefe">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/orbit-256.png">
+  <title>Orbit — диспетчерская роботакси</title>
+  <link rel="icon" href="img/orbit.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css?v=8d19a327fc1c3381">
+  <link rel="stylesheet" href="css/dispatch.css?v=8d19a327fc1c3381">
+  <link rel="stylesheet" href="css/map.css?v=8d19a327fc1c3381">
+  <link rel="stylesheet" href="css/management.css?v=8d19a327fc1c3381">
+  <link rel="stylesheet" href="css/panels.css?v=8d19a327fc1c3381">
+  <link rel="stylesheet" href="css/browser.css?v=8d19a327fc1c3381">
+  <script defer src="lib/vue.global.prod.js?v=8d19a327fc1c3381"></script>
+  <script defer src="bridge.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/icons.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/shared.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/map.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/dispatch.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/fleet.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/stats.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/panels.js?v=8d19a327fc1c3381"></script>
+  <script defer src="js/app.js?v=8d19a327fc1c3381"></script>
+</head>
+<body>
+  <noscript>Для запуска Orbit включите JavaScript и WebAssembly.</noscript>
+  <div id="root" v-cloak>
+  <div id="app" :class="sizeClasses" :style="sizeStyle">
+    <template v-if="s.packet">
+      <header class="topbar">
+        <button class="brand" @click="s.navigate('dispatch')" aria-label="Orbit · На карту">
+          <img src="img/orbit.svg" width="43" height="43" alt="">Orbit
+        </button>
+        <nav class="tabs-main" aria-label="Разделы">
+          <button v-for="[key,ico,text] in labels.sections" :key="key" class="nav-tab"
+                  :class="{active:(s.drawer==='radio'?'radio':s.view)===key}" :data-view="key"
+                  :aria-label="text" :aria-pressed="(s.drawer==='radio'?'radio':s.view)===key"
+                  :data-tip="key==='radio' && s.attention ? 'Ждут ответа · '+s.attention : text+' · '+({dispatch:'D',fleet:'F',radio:'E',stats:'A'})[key]"
+                  @click="key==='radio'?s.toggleDrawer(key):s.navigate(key)">
+            <glyph :name="ico" :size="19"></glyph><span>{{s.handheld && key==='dispatch'?'Заказы':text}}</span>
+            <b class="notice-number" v-if="key==='radio'&&s.attention">{{s.attention}}</b>
+          </button>
+        </nav>
+        <div class="top-finance">
+          <button class="hud score" @click="s.toggleDrawer('career')" data-tip="Рейтинг и уровень диспетчера">
+            <glyph name="star" :size="18" filled></glyph>{{fmt.score(s.game.rating)}}
+          </button>
+          <button class="hud money" @click="s.navigate('stats')" data-tip="Баланс службы · Смотреть отчёт">
+            <glyph name="wallet" :size="19"></glyph>{{fmt.money(s.game.cash)}}
+          </button>
+        </div>
+        <div class="top-tools">
+          <button class="icon-btn theme-button" :aria-label="s.effectiveTheme==='dark'?'Светлая тема':'Тёмная тема'"
+                  :data-tip="s.effectiveTheme==='dark'?'Светлая тема · T':'Тёмная тема · T'" @click="s.switchTheme()">
+            <glyph :name="s.effectiveTheme==='dark'?'sun':'moon'" :size="21"></glyph>
+          </button>
+          <button class="icon-btn gear" @click="s.toggleDrawer('settings')" :data-tip="'Настройки и сохранения · '+s.modifier+' ,'" aria-label="Настройки">
+            <glyph name="settings" :size="21"></glyph>
+          </button>
+        </div>
+      </header>
+      <main class="workspace" :key="s.reset">
+        <desk-view v-if="s.view==='dispatch'"></desk-view>
+        <fleet-view v-else-if="s.view==='fleet'"></fleet-view>
+        <stats-view v-else></stats-view>
+      </main>
+      <transition name="slide">
+        <aside v-if="s.drawer" class="drawer panel" :class="'show-'+s.drawer" :key="s.drawer" :aria-label="drawerTitle">
+          <div class="panel-top">
+            <h2>{{drawerTitle}}</h2>
+            <button v-if="s.handheld && s.drawer==='radio' && !s.game.done" class="link radio-clock" @click="s.togglePlay()">
+              <glyph :name="s.playing?'pause':'play'" :size="14" filled></glyph>
+              {{s.playing?'Пауза':'Продолжить'}}
+            </button>
+            <button class="icon-btn close-drawer" @click="s.drawer=''" aria-label="Закрыть панель" data-tip="Закрыть · Esc"><glyph name="x" :size="21"></glyph></button>
+          </div>
+          <radio-view v-if="s.drawer==='radio'"></radio-view>
+          <car-details v-else-if="s.drawer==='car'"></car-details>
+          <preferences-view v-else-if="s.drawer==='settings'"></preferences-view>
+          <career-view v-else-if="s.drawer==='career'"></career-view>
+          <people-view v-else-if="s.drawer==='people'"></people-view>
+          <shift-view v-else-if="s.drawer==='shift'"></shift-view>
+          <help-view v-else-if="s.drawer==='help'"></help-view>
+        </aside>
+      </transition>
+      <transition name="fade">
+        <div class="veil" v-if="s.confirm" @click.self="s.confirm=null">
+          <div class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="modal-heading">
+            <h2 id="modal-heading">{{s.confirm.title}}</h2>
+            <p>{{s.confirm.message}}</p>
+            <div class="modal-actions">
+              <button class="btn muted" @click="s.confirm=null">Назад</button>
+              <button class="btn agree" :class="s.confirm.destructive?'danger':'primary'" @click="s.approve()">{{s.confirm.accept}}</button>
+            </div>
+          </div>
+        </div>
+      </transition>
+      <transition name="rise">
+        <div v-if="s.toast" class="toast panel" role="status" @click="s.toast=null">
+          <glyph :name="s.toast.icon" :size="18"></glyph>{{s.toast.message}}
+        </div>
+      </transition>
+      <div class="tip" v-show="tip.text && !s.confirm" ref="tip" role="tooltip"
+           :style="{left:tip.x+'px',top:tip.y+'px'}">{{tip.text}}</div>
+    </template>
+    <div v-if="s.fatal" class="veil">
+      <div class="modal panel"><h2>Orbit</h2><p>{{s.fatal}}</p><button class="btn primary" @click="retry">{{s.browser?'Перезагрузить игру':'Попробовать снова'}}</button></div>
+    </div>
+    <div v-else-if="!s.packet" class="boot" role="status"><img src="img/orbit.svg" width="64" alt="Orbit"><span v-if="s.browser">Загружаем диспетчерскую…</span></div>
+  </div>
+  </div>
+</body>
+</html>
