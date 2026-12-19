@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
   <meta name="description" content="Управляйте парком автономного такси в браузере. Назначайте машины, решайте споры и успейте выполнить план до 22:00.">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1319">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fdfefe">
@@ -12,27 +12,29 @@
   <link rel="apple-touch-icon" href="img/orbit-256.png">
   <title>Orbit — диспетчерская роботакси</title>
   <link rel="icon" href="img/orbit.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/base.css?v=115168fc34c30fbe">
-  <link rel="stylesheet" href="css/dispatch.css?v=115168fc34c30fbe">
-  <link rel="stylesheet" href="css/map.css?v=115168fc34c30fbe">
-  <link rel="stylesheet" href="css/management.css?v=115168fc34c30fbe">
-  <link rel="stylesheet" href="css/panels.css?v=115168fc34c30fbe">
-  <link rel="stylesheet" href="css/browser.css?v=115168fc34c30fbe">
-  <script defer src="lib/vue.global.prod.js?v=115168fc34c30fbe"></script>
-  <script defer src="bridge.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/icons.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/shared.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/map.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/dispatch.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/fleet.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/stats.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/panels.js?v=115168fc34c30fbe"></script>
-  <script defer src="js/app.js?v=115168fc34c30fbe"></script>
+  <link rel="stylesheet" href="css/base.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/dispatch.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/map.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/management.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/panels.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/lesson.css?v=897aad5ce81de716">
+  <link rel="stylesheet" href="css/browser.css?v=897aad5ce81de716">
+  <script defer src="lib/vue.global.prod.js?v=897aad5ce81de716"></script>
+  <script defer src="bridge.js?v=897aad5ce81de716"></script>
+  <script defer src="js/icons.js?v=897aad5ce81de716"></script>
+  <script defer src="js/shared.js?v=897aad5ce81de716"></script>
+  <script defer src="js/lesson.js?v=897aad5ce81de716"></script>
+  <script defer src="js/map.js?v=897aad5ce81de716"></script>
+  <script defer src="js/dispatch.js?v=897aad5ce81de716"></script>
+  <script defer src="js/fleet.js?v=897aad5ce81de716"></script>
+  <script defer src="js/stats.js?v=897aad5ce81de716"></script>
+  <script defer src="js/panels.js?v=897aad5ce81de716"></script>
+  <script defer src="js/app.js?v=897aad5ce81de716"></script>
 </head>
 <body>
   <noscript>Для запуска Orbit включите JavaScript и WebAssembly.</noscript>
   <div id="root" v-cloak>
-  <div id="app" :class="sizeClasses" :style="sizeStyle">
+  <div id="app" :class="sizeClasses" :style="sizeStyle" :data-lesson="s.lesson || null">
     <template v-if="s.packet">
       <header class="topbar">
         <button class="brand" @click="s.navigate('dispatch')" aria-label="Orbit · На карту">
@@ -72,14 +74,15 @@
         <stats-view v-else></stats-view>
       </main>
       <transition name="slide">
-        <aside v-if="s.drawer" class="drawer panel" :class="'show-'+s.drawer" :key="s.drawer" :aria-label="drawerTitle">
+        <aside v-if="s.drawer" class="drawer panel" :class="['show-'+s.drawer,{'with-case':s.drawer==='radio'&&(s.attention||s.resolution)}]" :key="s.drawer" :aria-label="drawerTitle">
           <div class="panel-top">
             <h2>{{drawerTitle}}</h2>
-            <button v-if="s.handheld && s.drawer==='radio' && !s.game.done" class="link radio-clock" @click="s.togglePlay()">
+            <button v-if="s.handheld && s.drawer==='radio' && !s.game.done && !s.lesson" class="link radio-clock" @click="s.togglePlay()">
               <glyph :name="s.playing?'pause':'play'" :size="14" filled></glyph>
               {{s.playing?'Пауза':'Продолжить'}}
             </button>
-            <button class="icon-btn close-drawer" @click="s.drawer=''" aria-label="Закрыть панель" data-tip="Закрыть · Esc"><glyph name="x" :size="21"></glyph></button>
+            <button v-if="s.lesson" class="link lesson-exit" data-lesson-exit @click="lesson.exit()">{{s.lesson==='done'?'Закрыть':'Выйти'}}<glyph name="x" :size="17"></glyph></button>
+            <button v-else class="icon-btn close-drawer" @click="s.drawer=''" aria-label="Закрыть панель" data-tip="Закрыть · Esc"><glyph name="x" :size="21"></glyph></button>
           </div>
           <radio-view v-if="s.drawer==='radio'"></radio-view>
           <car-details v-else-if="s.drawer==='car'"></car-details>
@@ -90,6 +93,7 @@
           <help-view v-else-if="s.drawer==='help'"></help-view>
         </aside>
       </transition>
+      <lesson-coach v-if="s.lesson && !s.drawer" :key="s.lesson"></lesson-coach>
       <transition name="fade">
         <div class="veil" v-if="s.confirm" @click.self="s.confirm=null">
           <div class="modal panel" role="alertdialog" aria-modal="true" aria-labelledby="modal-heading">

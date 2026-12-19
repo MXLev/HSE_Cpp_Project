@@ -122,6 +122,7 @@ function makeStore(definition){
 const s = makeStore({
   packet:null, catalog:null, fatal:'', busy:false, effectiveTheme:'dark',
   browser:!!window.orbitBrowser,
+  lesson:'', lessonSeen:false, lessonLoading:false,
   modifier:window.orbitBrowser && !/Mac|iPhone|iPad/.test(navigator.platform) ? 'Ctrl' : '⌘',
   appInactive:false, pageHidden:document.hidden, pausing:false,
   view:'dispatch', drawer:'', pop:'', confirm:null, toast:null,
@@ -132,8 +133,13 @@ const s = makeStore({
   get game(){return this.packet.game},
   get detail(){return this.packet.detail},
   get prefs(){return this.packet.settings},
-  get handheld(){return this.browser && this.viewport.width<800 && this.viewport.height>this.viewport.width*.82},
+  get landscape(){
+    return this.browser && this.viewport.height<=530 && this.viewport.width<1100 &&
+      this.viewport.width>=this.viewport.height*1.22;
+  },
+  get handheld(){return this.landscape || (this.browser && this.viewport.width<800 && this.viewport.height>this.viewport.width*.82)},
   get maxScale(){
+    if(this.landscape)return Math.min(this.viewport.width/606,this.viewport.height/324,1.1);
     return this.handheld ? Math.min(this.viewport.width/346,this.viewport.height/570,1.2)
       : Math.min(this.viewport.width/880,this.viewport.height/565,1.2);
   },
@@ -209,6 +215,7 @@ const s = makeStore({
     window.webkit?.messageHandlers?.orbitTheme?.postMessage(p.theme);
   },
   async send(op,args={}){
+    if(this.lesson || (this.lessonLoading && op!=='pause'))return false;
     const fromUser=!['tick','state','settings','pause','save'].includes(op);
     if(fromUser && this.busy) return false;
     if(fromUser) this.busy=true;
@@ -246,6 +253,7 @@ const s = makeStore({
     this.packet=Vue.markRaw(packet);
     if(newSession||op==='settings') this.setAppearance();
     if(newSession){
+      if(op==='init')this.lessonSeen=lesson.seen();
       this.reset++;
       this.view='dispatch'; this.drawer=''; this.confirm=null; this.pop='';
       this.fleetTab='cars'; this.fleetFilter=-1; this.reportShift=0;

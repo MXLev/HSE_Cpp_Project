@@ -7,12 +7,13 @@ const App = {
     w(){return s.viewport.width/this.scale},
     h(){return s.viewport.height/this.scale},
     sizeClasses(){
-      return {handheld:s.handheld, narrow:this.w<1210, slim:this.w<1050, tiny:this.w<930,
+      return {handheld:s.handheld, landscape:s.landscape, narrow:this.w<1210, slim:this.w<1050, tiny:this.w<930,
         short:s.handheld||this.h<825, compact:s.handheld||this.h<750, low:this.h<675, tall:!s.handheld&&this.h>=990,
         'has-drawer':!!s.drawer,'wide-map':s.packet && s.view==='dispatch' && !s.drawer && (!s.inspect||!s.order)};
     },
     sizeStyle(){return {'--vw':this.w/100+'px','--vh':this.h/100+'px','--scale':this.scale,'--inverse':1/this.scale}},
     drawerTitle(){
+      if(s.lesson)return 'Учебная поездка';
       return {settings:'Настройки',radio:'События',career:'Профиль ИИ',people:'Пассажиры',help:'Как играть',shift:'Смена '+s.game.shift,
         car:s.currentCar?s.uniqueName(s.currentCar):'Автомобиль'}[s.drawer];
     }
@@ -24,6 +25,7 @@ const App = {
       this.tip.text='';
     },
     hover(event){
+      if(s.lesson || s.handheld)return;
       const target=event.target.closest('[data-tip]');
       if(target && target.contains(event.relatedTarget))return;
       this.clearTip();
@@ -46,6 +48,7 @@ const App = {
       this.clearTip();
       if(!s.packet)return;
       if(s.prefs.sound) sound.unlock();
+      if(s.lesson || s.lessonLoading)return;
       if(!e.target.closest('[data-menu]')) s.pop='';
       if(s.drawer && !s.confirm && !e.target.closest('.drawer,.topbar,.toast,.veil,.radio-strip,.time-controls,.map-controls'))
         s.drawer='';
@@ -53,6 +56,7 @@ const App = {
     keyboard(e){
       if(!s.packet||s.fatal||e.altKey||e.isComposing)return;
       if(s.prefs.sound) sound.unlock();
+      if(s.lesson || s.lessonLoading){lesson.keyboard(e);return}
       const mod=e.ctrlKey||e.metaKey;
       const code=e.code;
       if(code==='Tab')this.useTab=true;
@@ -116,17 +120,24 @@ const App = {
     window.addEventListener('orbit-inactive',()=>{s.appInactive=true;s.checkFocus()});
     window.addEventListener('orbit-active',()=>{s.appInactive=false});
     window.addEventListener('orbit-menu',e=>{
-      if(!s.packet||s.fatal||s.confirm)return;
+      if(!s.packet||s.fatal||s.confirm||s.lesson||s.lessonLoading)return;
       if(e.detail==='save')s.save();
       else if(e.detail==='settings'||e.detail==='help'){s.pop='';s.drawer=e.detail}
     });
     systemTheme.addEventListener('change',()=>{if(s.packet && s.prefs.theme==='system')s.setAppearance()});
     reduceMotion.addEventListener('change',()=>{s.reduceMotion=reduceMotion.matches;if(s.packet)s.setAppearance()});
-    s.send('init');
+    const followLessonLink=()=>{
+      if(!s.browser || location.hash!=='#tutorial' || !s.packet || s.fatal || s.busy || s.confirm)return;
+      // Consume the link once. A reload should return to the saved shift.
+      try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+      lesson.begin();
+    };
+    if(s.browser)window.addEventListener('hashchange',followLessonLink);
+    s.send('init').then(ok=>{if(ok)followLessonLink()});
   }
 };
 const app=Vue.createApp(App);
-Object.assign(app.config.globalProperties,{s,labels,fmt});
+Object.assign(app.config.globalProperties,{s,labels,fmt,lesson});
 app.component('glyph',{
   props:{name:String,size:{type:[Number,String],default:18},filled:Boolean,weight:{type:[Number,String],default:1.85}},
   setup(props){
