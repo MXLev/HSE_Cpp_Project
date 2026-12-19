@@ -1,4 +1,4 @@
-const ORBIT_VERSION = "8d19a327fc1c3381";
+const ORBIT_VERSION = "115168fc34c30fbe";
 const ORBIT_FILES = ["css/base.css","css/dispatch.css","css/management.css","css/map.css","css/panels.css","js/app.js","js/dispatch.js","js/fleet.js","js/icons.js","js/map.js","js/panels.js","js/shared.js","js/stats.js","lib/vue.global.prod.js","fonts/Manrope.woff2","fonts/Onest.woff2","img/assist.svg","img/cars.webp","img/map-day-small.webp","img/map-day.webp","img/map-night-small.webp","img/map-night.webp","img/orbit.svg","img/passengers.webp","bridge.js","css/browser.css","orbit-worker.js","storage.js","orbit-engine.js","orbit-engine.wasm","img/orbit-256.png","img/orbit-512.png","manifest.webmanifest","index.html"];
 'use strict';
 // ORBIT_VERSION and ORBIT_FILES are supplied by web/package.mjs.
