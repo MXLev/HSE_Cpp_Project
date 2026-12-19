@@ -65,7 +65,9 @@ OrbitComponents['order-queue'] = {
       <div class="queue-head">
         <div class="spread">
           <h2>Заказы</h2>
-          <lesson-invite v-if="s.handheld&&lesson.offered()"/>
+          <button v-if="!s.lesson" class="lesson-quick" data-lesson-start @click="lesson.begin()" :disabled="s.lessonLoading">
+            <img src="img/assist.svg" width="25" height="25" alt="">Обучение
+          </button>
           <div class="filter-anchor" data-menu>
             <button class="icon-btn filter-btn" :class="{active:s.pop==='filters'||s.sort||s.filter!==-1}" aria-label="Фильтр и сортировка"
                     data-tip="Фильтр и сортировка" @click="s.togglePop('filters')"><glyph name="sliders-horizontal" :size="19"/></button>
@@ -316,8 +318,7 @@ OrbitComponents['desk-view'] = {
       <time-controls/>
       <order-queue/>
       <order-inspector v-if="s.inspect && s.order && !s.drawer" :key="s.order.id+'-'+s.tab"/>
-      <lesson-invite v-if="!s.handheld&&lesson.offered()"/>
-      <button v-else-if="!s.lesson" class="radio-strip panel" :class="{alert:s.attention}" @click="s.toggleDrawer('radio')" data-tip="Открыть события · E">
+      <button v-if="!s.lesson" class="radio-strip panel" :class="{alert:s.attention}" @click="s.toggleDrawer('radio')" data-tip="Открыть события · E">
         <span class="orbit-face"><img src="img/assist.svg" alt="" width="44"></span>
         <span class="grow"><b class="ellipsis">{{title}}</b><span>{{text}}</span></span>
         <glyph :name="s.attention?'message-circle-more':'chevron-right'" :size="18"/>

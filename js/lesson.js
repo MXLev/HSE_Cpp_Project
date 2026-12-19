@@ -3,7 +3,9 @@
 // The coach temporarily displays C++ practice snapshots. The actual session
 // stays paused. No practice click is sent as an action to the player's game.
 const lesson = (() => {
-  const key = 'orbit:HSE_Cpp_Project:lesson:1';
+  // V1 counted even opening or closing the little invitation as completion.
+  // Only finishing the lesson or explicitly opting out suppresses this prompt.
+  const key = 'orbit:HSE_Cpp_Project:lesson:2';
   const steps = {
     order:    {n:1, target:'.order-card[data-order="1048"]', title:'Откройте заказ Макса',
                text:'Нажмите на карточку пассажира. Справа указаны цена и время на принятие заказа.'},
@@ -18,21 +20,19 @@ const lesson = (() => {
   };
   let saved = null;
   let previousFocus;
-  const seen = () => {
-    if(window.orbitTutorialSeen)return true;
-    try{return localStorage.getItem(key)==='seen'}catch{return false}
+  const linked = () => s.browser && location.hash==='#tutorial';
+  const decided = () => {
+    if(window.orbitTutorialDecided)return true;
+    try{return localStorage.getItem(key)==='decided'}catch{return false}
   };
-  const dismiss = () => {
-    s.lessonSeen = true;
+  const remember = () => {
+    window.orbitTutorialDecided=true;
     try{
       const native=window.webkit?.messageHandlers?.orbitTutorial;
-      if(native)native.postMessage('seen');
-      else localStorage.setItem(key,'seen');
-    }catch{ /* The current session still remembers the dismissal. */ }
+      if(native)native.postMessage('decided');
+      else localStorage.setItem(key,'decided');
+    }catch{ /* Still applies to this page when browser storage is disabled. */ }
   };
-  const offered = () => !s.lessonSeen && !s.lesson && !s.drawer && !s.confirm && !s.playing &&
-    s.game.shift===1 && !s.game.tick && !s.game.records.length && !s.active.length &&
-    s.tab===0 && (!s.handheld || !s.inspect);
 
   // The cutout highlights an existing button. Only that button and the
   // coach controls can receive actions (including accessible synthetic clicks).
@@ -83,7 +83,7 @@ const lesson = (() => {
       document.querySelector(target)?.focus({preventScroll:true});
     });
   }
-  async function begin(){
+  async function begin(optOut=false){
     if(s.lesson || s.lessonLoading || s.confirm || s.busy || s.fatal)return;
     s.lessonLoading=true;
     const wasPlaying=s.playing;
@@ -101,9 +101,10 @@ const lesson = (() => {
       clearTimeout(tickTimer);
       s.toast=null;s.view='dispatch';s.filter=-1;s.sort=0;s.focusCase=0;s.resolution=null;
       s.reset++;
-      dismiss();
+      if(optOut)remember();
+      s.welcome=false;
       present('order',data);
-    }catch(error){s.notify(error.message,'circle-alert',4800)}
+    }catch(error){s.welcome=false;s.notify(error.message,'circle-alert',4800)}
     finally{s.lessonLoading=false}
   }
   function exit(){
@@ -115,7 +116,8 @@ const lesson = (() => {
     Object.assign(s,restore);
     s.lesson='';s.drawer='';s.pop='';s.reset++;s.focusRoute++;
     if(s.attention)s.openRadio();
-    if(wasPlaying && !s.attention)s.notify('Ваша смена на паузе. Нажмите ▶, чтобы продолжить.','pause');
+    if(s.packet.warning)s.showSaveWarning();
+    else if(wasPlaying && !s.attention)s.notify('Ваша смена на паузе. Нажмите ▶, чтобы продолжить.','pause');
     const oldFocus=previousFocus;
     previousFocus=null;
     Vue.nextTick(()=>{
@@ -133,6 +135,7 @@ const lesson = (() => {
         s.resolution={...event,effect:s.detail.orders[1048].story.choices[choice].effect};
       }
       present(step,data);
+      if(step==='done')remember();
       if(step==='done'||step==='speed')sound.play('accept',s.prefs);
       if(step==='reply')sound.play('alert',s.prefs);
     }catch(error){
@@ -156,7 +159,7 @@ const lesson = (() => {
   function answer(index){
     if(s.lesson==='reply')return move('done','answer',index);
   }
-  return {seen,dismiss,offered,begin,advance,answer,back,exit,keyboard,steps};
+  return {linked,decided,remember,begin,advance,answer,back,exit,keyboard,steps};
 })();
 
 OrbitComponents['lesson-entry']={
@@ -167,20 +170,75 @@ OrbitComponents['lesson-entry']={
       <glyph name="chevron-right" :size="17"/>
     </button>`
 };
-OrbitComponents['lesson-invite']={
+OrbitComponents['lesson-welcome']={
+  data:()=>({optOut:false}),
+  computed:{
+    resume(){return s.game.shift>1 || s.game.tick>0 || s.active.length>0 || s.game.records.length>0}
+  },
+  mounted(){
+    document.addEventListener('click',this.blockBackground,true);
+    this.$refs.start.focus({preventScroll:true});
+  },
+  beforeUnmount(){document.removeEventListener('click',this.blockBackground,true)},
+  methods:{
+    blockBackground(e){
+      // Fallback for older WebViews without support for inert.
+      if(!this.$refs.card.contains(e.target)){e.stopImmediatePropagation();e.preventDefault()}
+    },
+    skip(){
+      if(s.lessonLoading)return;
+      if(this.optOut)lesson.remember();
+      s.welcome=false;
+      s.showSaveWarning();
+      Vue.nextTick(()=>{
+        const target=document.querySelector(s.drawer?'.drawer .close-drawer':'.nav-tab.active');
+        target?.focus({preventScroll:true});
+      });
+    },
+    keyboard(e){
+      if(s.lessonLoading)return;
+      if(e.code==='Escape'){
+        e.preventDefault();this.skip();
+      }else if(e.code==='Tab'){
+        e.preventDefault();
+        const items=[...this.$refs.card.querySelectorAll('button,input')];
+        const i=items.indexOf(document.activeElement);
+        const next=i<0?(e.shiftKey?items.length-1:0):(i+(e.shiftKey?-1:1)+items.length)%items.length;
+        items[next].focus();
+      }
+    }
+  },
   template:`
-    <aside class="lesson-invite panel" aria-label="Обучение">
-      <button data-lesson-start class="lesson-start" @click="lesson.begin()" :disabled="s.lessonLoading">
-        <span class="orbit-face"><img src="img/assist.svg" width="42" height="42" alt=""></span>
-        <span class="grow">
-          <template v-if="!s.handheld"><b>Первая поездка</b>
-            <span>Помогу назначить такси и ответить Максу.</span>
-          </template>
-          <strong>{{s.handheld?'Обучение':'Пройти обучение'}} <glyph name="arrow-right" :size="15" :weight="2.3"/></strong>
-        </span>
-      </button>
-      <button v-if="!s.handheld" class="icon-btn lesson-hide" aria-label="Скрыть предложение обучения" @click="lesson.dismiss()" data-tip="Скрыть · Обучение останется в настройках"><glyph name="x" :size="18"/></button>
-    </aside>`
+    <div class="veil welcome-veil">
+      <section ref="card" class="lesson-welcome panel scroll" role="dialog" aria-modal="true"
+               aria-labelledby="welcome-title" aria-describedby="welcome-description">
+        <div class="welcome-art" aria-hidden="true">
+          <div class="welcome-route">
+            <portrait :person="0" :size="43"/>
+            <span class="welcome-link"></span>
+            <img src="img/assist.svg" width="94" height="94" alt="">
+            <span class="welcome-link"></span>
+            <span class="welcome-flag"><glyph name="flag" :size="21" :weight="2.25"/></span>
+          </div>
+        </div>
+        <div class="welcome-body">
+          <div class="welcome-caption">Обучение · 5 шагов</div>
+          <h2 id="welcome-title">Первая поездка</h2>
+          <p id="welcome-description">Покажу, как выбрать такси для Макса и ответить ему в пути. Ваша смена останется на паузе.</p>
+          <div class="welcome-actions">
+            <button type="button" ref="start" data-lesson-start class="btn primary" :disabled="s.lessonLoading"
+                    @click="lesson.begin(optOut)">Пройти обучение <glyph name="arrow-right" :size="18" :weight="2.3"/></button>
+            <button type="button" data-welcome-skip class="btn muted" @click="skip" :disabled="s.lessonLoading">
+              {{resume?'Продолжить игру':'Сразу в игру'}}
+            </button>
+          </div>
+          <label class="welcome-remember">
+            <input type="checkbox" v-model="optOut" data-welcome-remember :disabled="s.lessonLoading">
+            Больше не предлагать
+          </label>
+        </div>
+      </section>
+    </div>`
 };
 OrbitComponents['lesson-coach']={
   data:()=>({ready:false}),
